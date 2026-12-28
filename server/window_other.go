@@ -34,6 +34,14 @@ func lockFolder(folder string) (*os.File, error) {
 func askToAllowPhones() error { return nil }
 func allowPhones()            {}
 
+// Only Windows has the icon by the clock.
+type tray struct{}
+
+func startTray(_, _ func()) *tray { return nil }
+func (*tray) tell(_, _ string)    {}
+func (*tray) remove()             {}
+func raiseWindow() bool           { return false }
+
 func startSetup(path string) error { return exec.Command(path, "/S", "/UPDATE").Start() }
 
 func tellUser(text string) { fmt.Println(text) }

@@ -51,6 +51,9 @@ FunctionEnd
 !macro WAIT_CLOSED un
 Function ${un}WaitClosed
   StrCpy $1 0
+  StrCmp $Update 1 again   ; FitBal is closing by itself
+  IfFileExists "$INSTDIR\FitBal.exe" 0 done
+  ExecWait '"$INSTDIR\FitBal.exe" -quit'
   again:
   IfFileExists "$INSTDIR\FitBal.exe" 0 done
   ClearErrors
@@ -62,7 +65,7 @@ Function ${un}WaitClosed
   Sleep 500
   Goto again
   ask:
-  MessageBox MB_RETRYCANCEL|MB_ICONEXCLAMATION "FitBal is open. Close its window, then press Retry." /SD IDCANCEL IDRETRY again
+  MessageBox MB_RETRYCANCEL|MB_ICONEXCLAMATION "FitBal is still on. Right-click its icon by the clock and pick Close FitBal, then press Retry." /SD IDCANCEL IDRETRY again
   quit:
   SetErrorLevel 2
   Quit

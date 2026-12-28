@@ -12,7 +12,8 @@ FitBal looks for a newer version when it opens, and installs it when you press *
 
 ## Good to know
 
-- Your PC has to be on, with FitBal open. Phones reach it only on your own network.
+- Your PC has to be on, with FitBal on too. Phones reach it only on your own network.
+- Closing the window keeps FitBal on, with its icon by the clock. **Close FitBal** turns it off.
 - There are no passwords: anyone on your Wi-Fi with the link can open it and tap any name.
 - Workouts are kept in `%APPDATA%\FitBal` on your PC, with a copy for each of the last 7 days. Nothing is sent anywhere else.
 

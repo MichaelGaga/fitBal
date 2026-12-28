@@ -30,10 +30,20 @@ public static class Desk {
   [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetWindowText(IntPtr w, StringBuilder s, int n);
   [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetClassName(IntPtr w, StringBuilder s, int n);
   [DllImport("user32.dll")] public static extern bool PostMessage(IntPtr w, uint m, IntPtr a, IntPtr b);
+  [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern IntPtr FindWindow(string c, string t);
+  [StructLayout(LayoutKind.Sequential)] struct Icon { public uint size; public IntPtr window; public uint id; public Guid guid; }
+  [StructLayout(LayoutKind.Sequential)] public struct Box { public int left, top, right, bottom; }
+  [DllImport("shell32.dll")] static extern int Shell_NotifyIconGetRect(ref Icon i, out Box b);
+  public static bool TrayIcon() { // Windows itself says where the icon is
+    var i = new Icon { window = FindWindow("FitBalTray", null), id = 1 }; i.size = (uint)Marshal.SizeOf(i); Box b;
+    return i.window != IntPtr.Zero && Shell_NotifyIconGetRect(ref i, out b) == 0;
+  }
+  public static void ClickTray() { PostMessage(FindWindow("FitBalTray", null), 0x8001, (IntPtr)1, (IntPtr)0x202); }
+  public static void PickInTray(int item) { PostMessage(FindWindow("FitBalTray", null), 0x111, (IntPtr)item, IntPtr.Zero); }
   public static IntPtr[] FitBal() { // Edge windows with FitBal's page in them
     var found = new List<IntPtr>();
     EnumWindows((w, x) => { var t = new StringBuilder(200); var c = new StringBuilder(200); GetWindowText(w, t, 200); GetClassName(w, c, 200);
-      if (IsWindowVisible(w) && t.ToString().StartsWith("FitBal") && c.ToString().StartsWith("Chrome_WidgetWin")) found.Add(w); return true; }, IntPtr.Zero);
+      if (IsWindowVisible(w) && t.ToString() == "FitBal on this PC" && c.ToString().StartsWith("Chrome_WidgetWin")) found.Add(w); return true; }, IntPtr.Zero);
     return found.ToArray();
   }
 }
@@ -55,8 +65,31 @@ $link = (Info).link
 Need ($link -match "^http://\d+\.\d+\.\d+\.\d+:5050$") "shows a phone link"
 Need ((Invoke-WebRequest $link -UseBasicParsing).Content -match "FitBal") "the phone link opens the app"
 Start-Process $exe; Start-Sleep 5
-Need ((Running).Count -eq 1) "opening it twice keeps one copy"
-Need ((Setup "$old\FitBal-Setup.exe") -eq 2) "setup will not replace an open copy"
+Need ((Running).Count -eq 1 -and (Windows).Count -eq 1) "opening it twice keeps one copy and one window"
+
+# ---- closing the window leaves it on, by the clock
+function CloseWindow { foreach ($w in Windows) { $null = [Desk]::PostMessage($w, 0x10, 0, 0) } } # the X in its corner
+Need ([Desk]::TrayIcon()) "its icon is by the clock"
+CloseWindow
+Until "the window closes" 15 { (Windows).Count -eq 0 }
+Start-Sleep 4; Picture "tray"
+Start-Sleep 8
+Need ((Running).Count -eq 1 -and (Invoke-WebRequest $link -UseBasicParsing).StatusCode -eq 200) "phones can still use it"
+[Desk]::ClickTray(); [Desk]::ClickTray()
+Until "a click on the icon opens the window" 30 { (Windows).Count -eq 1 }
+Start-Sleep 4
+Need ((Windows).Count -eq 1) "a double click opens one window"
+CloseWindow
+Until "the window closes again" 15 { (Windows).Count -eq 0 }
+Start-Process $icons[0]
+Until "the desktop icon opens the window too" 30 { (Windows).Count -eq 1 -and (Running).Count -eq 1 }
+[Desk]::PickInTray(2)
+Until "Close FitBal in the icon's menu closes it all" 20 { (Running).Count -eq 0 -and (Windows).Count -eq 0 }
+Start-Process $icons[0]
+Until "starts again" 30 { (Info).version -eq "0.0.1" -and (Windows).Count -eq 1 }
+Need ((Setup "$old\FitBal-Setup.exe") -eq 0 -and (Running).Count -eq 0) "setup closes an open copy, then replaces it"
+Start-Process $icons[0]
+Until "opens once more" 30 { (Info).version -eq "0.0.1" -and (Windows).Count -eq 1 }
 
 # ---- update it
 $server = $null
@@ -84,15 +117,17 @@ Start-Sleep 5; Picture "after-update"
 Need ((Windows).Count -eq 1) "still one window"
 if ($server) { Stop-Process $server.Id }
 
-# ---- closing the window stops it, and Let phones in adds its rule
-foreach ($w in Windows) { $null = [Desk]::PostMessage($w, 0x10, 0, 0) } # the X in its corner
-Until "closing the window stops FitBal" 30 { (Running).Count -eq 0 }
+# ---- Close FitBal, and Let phones in adds its rule
+$null = Ask "host/quit" @{}
+Until "Close FitBal closes it all" 20 { (Running).Count -eq 0 -and (Windows).Count -eq 0 }
 $p = Start-Process $exe -ArgumentList "-allow-phones" -PassThru -Wait
 $rule = netsh advfirewall firewall show rule name=FitBal verbose | Out-String
 Need ($rule -match "LocalSubnet" -and $rule -match "Allow" -and $rule -match [regex]::Escape($exe)) "Let phones in adds a rule for this network only"
 netsh advfirewall firewall delete rule name=FitBal | Out-Null
 
-# ---- uninstall
+# ---- uninstall, while it is on
+Start-Process $exe
+Until "on again" 30 { (Info).version -eq $ver }
 $null = Setup "$dir\Uninstall.exe"
 Until "uninstalls" 30 { -not (Test-Path $exe) -and -not (Test-Path $key) -and -not (Test-Path $icons[1]) }
 Need (Test-Path $data) "workouts are kept after uninstalling"

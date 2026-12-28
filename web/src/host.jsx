@@ -33,6 +33,7 @@ function Host() {
   useEffect(() => {
     load();
     const timer = setInterval(load, 2500), open = new EventSource('/api/host/window'); // tells FitBal the window is open
+    open.onmessage = (e) => { if (e.data === 'bye') { setEnded(true); window.close(); } };
     return () => { clearInterval(timer); open.close(); };
   }, [load]);
   useEffect(() => { // follow a download closely, then make way for the new version
@@ -47,7 +48,7 @@ function Host() {
   const quit = () => call('/api/host/quit', {}).finally(() => { setEnded(true); window.close(); });
 
   if (updating) return <div className="host off"><Mark /><h1>Updating FitBal</h1><p>It opens again by itself in a moment. Your workouts are kept.</p></div>;
-  if (ended || lost) return <div className="host off"><Mark /><h1>{ended ? 'FitBal is closed' : 'FitBal has stopped'}</h1><p>Your workouts are saved. Open FitBal.exe to start it again.</p></div>;
+  if (ended || lost) return <div className="host off"><Mark /><h1>{ended ? 'FitBal is closed' : 'FitBal has stopped'}</h1><p>Your workouts are saved. Open FitBal to start it again.</p></div>;
   if (!info) return <div className="host off"><Mark /><p>Starting…</p></div>;
   const now = Date.now(), here = info.phones.filter((p) => now - p.last < 45000).sort((a, b) => a.ip.localeCompare(b.ip)), on = info.sharing && !!info.link;
   return (
@@ -86,7 +87,7 @@ function Host() {
           </Card>
         </div>
       </main>
-      <footer className="small"><p className="grow">Closing this window stops FitBal. Workouts are saved in {info.folder}</p><span>Version {info.version}</span></footer>
+      <footer className="small"><p className="grow">{info.tray ? 'Closing this window keeps FitBal on. Its icon is by the clock, maybe under the ^ arrow. Close FitBal turns it off.' : 'Closing this window stops FitBal.'} Workouts are saved in {info.folder}</p><span>Version {info.version}</span></footer>
     </div>
   );
 }

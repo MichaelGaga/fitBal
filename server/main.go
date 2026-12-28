@@ -12,10 +12,12 @@ import (
 	"path/filepath"
 	"sort"
 	"strings"
+	"sync/atomic"
 	"time"
 )
 
 const firstPort = 5050
+const windowTitle = "FitBal on this PC" // the title in host.html
 
 type Address struct {
 	IP   string `json:"ip"`
@@ -129,9 +131,15 @@ func main() {
 	port := flag.Int("port", firstPort, "first port to try")
 	noWindow := flag.Bool("no-window", false, "serve only, without the window")
 	allow := flag.Bool("allow-phones", false, "let phones on this network through the Windows firewall, then stop")
+	quit := flag.Bool("quit", false, "close the FitBal that is on now, then stop")
 	flag.Parse()
 	if *allow {
 		allowPhones()
+		return
+	}
+
+	if *quit {
+		closeRunning(*port, *folder)
 		return
 	}
 
@@ -140,7 +148,7 @@ func main() {
 	if err != nil {
 		for range 6 {
 			if p := alreadyRunning(*port); p != 0 {
-				if !*noWindow {
+				if !*noWindow && !raiseWindow() {
 					_, _ = openWindow(fmt.Sprintf("http://127.0.0.1:%d/host", p), *folder)
 				}
 				return
@@ -170,15 +178,33 @@ func main() {
 	}()
 	fmt.Println("FitBal", version, "is on:", app.link())
 	if !*noWindow {
-		closed, err := openWindow(fmt.Sprintf("http://127.0.0.1:%d/host", used), *folder)
-		if err != nil {
-			tellUser("FitBal is on, but no browser could be opened. On this PC, go to:\n" + fmt.Sprintf("http://127.0.0.1:%d/host", used))
+		page := fmt.Sprintf("http://127.0.0.1:%d/host", used)
+		var last atomic.Int64 // a double click must not open two windows
+		icon := startTray(func() {
+			now := time.Now().UnixMilli()
+			if !raiseWindow() && now-last.Swap(now) > 3000 {
+				_, _ = openWindow(page, *folder)
+			}
+		}, app.stop)
+		if icon != nil {
+			defer icon.remove()
+			app.setTray()
+			go app.explainTray(icon, *folder)
 		}
-		go app.stopWithWindow(closed)
+		closed, err := openWindow(page, *folder)
+		if err != nil {
+			tellUser("FitBal is on, but no browser could be opened. On this PC, go to:\n" + page)
+		}
+		if !app.hasTray() {
+			go app.stopWithWindow(closed)
+		}
 		go func() { // look for a newer version now, and twice a day while the window stays open
 			for wait := 3 * time.Second; ; wait = 12 * time.Hour {
 				time.Sleep(wait)
 				app.update.check(true)
+				if u := app.update.state(); icon != nil && u.State == "ready" && !app.windowOpen() {
+					icon.tell("FitBal "+u.Version+" is ready", "Click here to open FitBal, then press Update now.")
+				}
 			}
 		}()
 	}
@@ -194,7 +220,52 @@ func main() {
 	}
 }
 
-// Closing the window stops FitBal, so nothing keeps running unseen.
+// Closes the FitBal that is on, and waits until it has let go of its files. The setup uses this.
+func closeRunning(port int, folder string) {
+	if p := alreadyRunning(port); p != 0 {
+		req, _ := http.NewRequest("POST", fmt.Sprintf("http://127.0.0.1:%d/api/host/quit", p), strings.NewReader("{}"))
+		req.Header.Set("X-FitBal", "1")
+		if r, err := (&http.Client{Timeout: 3 * time.Second}).Do(req); err == nil {
+			_ = r.Body.Close()
+		}
+	}
+	for range 40 {
+		if lock, err := lockFolder(folder); err == nil {
+			_ = lock.Close()
+			return
+		}
+		time.Sleep(250 * time.Millisecond)
+	}
+}
+
+func (a *App) setTray()         { a.mu.Lock(); a.tray = true; a.mu.Unlock() }
+func (a *App) windowOpen() bool { a.mu.Lock(); defer a.mu.Unlock(); return a.windows > 0 }
+func (a *App) hasTray() bool    { a.mu.Lock(); defer a.mu.Unlock(); return a.tray }
+
+// The first time the window is closed, a notification says that FitBal is still on and where to find it.
+func (a *App) explainTray(icon *tray, folder string) {
+	told := filepath.Join(folder, "tray-explained")
+	if _, err := os.Stat(told); err == nil {
+		return
+	}
+	for {
+		select {
+		case <-a.quit:
+			return
+		case <-time.After(500 * time.Millisecond):
+		}
+		a.mu.Lock()
+		gone := a.windowSeen && a.windows == 0 && time.Since(a.windowGone) > 2*time.Second
+		a.mu.Unlock()
+		if gone {
+			icon.tell("FitBal is still on", "Phones can keep using it. To open it again, click its icon by the clock (it may be under the ^ arrow). Right-click the icon to close FitBal.")
+			_ = os.WriteFile(told, nil, 0o644)
+			return
+		}
+	}
+}
+
+// Without an icon by the clock, closing the window stops FitBal, so nothing keeps running unseen.
 // closed is told when a window of our own ends; it is nil when the page opened as a tab in a normal browser.
 func (a *App) stopWithWindow(closed <-chan struct{}) {
 	wait := 20 * time.Second

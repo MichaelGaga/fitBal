@@ -42,6 +42,7 @@ type App struct {
 	chosen  string // network address picked in the window, if there is more than one
 	phones  map[string]*phone
 
+	tray       bool      // the icon by the clock is up, so closing the window keeps FitBal on
 	windows    int       // launcher windows open now
 	windowSeen bool      // one has been open
 	windowGone time.Time // when the last one closed
@@ -304,7 +305,9 @@ func (a *App) routes() http.Handler {
 			select {
 			case <-r.Context().Done():
 				return
-			case <-a.quit:
+			case <-a.quit: // tells the window to close itself
+				_, _ = fmt.Fprint(w, "data: bye\n\n")
+				_ = http.NewResponseController(w).Flush()
 				return
 			case <-tick.C:
 			}
@@ -384,6 +387,7 @@ type Info struct {
 	Folder    string    `json:"folder"`
 	CanFix    bool      `json:"canFix"` // Windows only: the button that lets phones through the firewall
 	Update    Update    `json:"update"`
+	Tray      bool      `json:"tray"` // closing the window keeps FitBal on
 }
 
 func (a *App) address() (string, []Address) {
@@ -412,7 +416,7 @@ func (a *App) info() Info {
 	in := Info{Version: version, Link: a.link(), Here: fmt.Sprintf("http://127.0.0.1:%d/", a.port), Address: ip, Addresses: list, Phones: []phone{}, People: a.store.Summaries(), Folder: a.store.dir, CanFix: runtime.GOOS == "windows", Update: a.update.state()}
 	a.mu.Lock()
 	defer a.mu.Unlock()
-	in.Sharing = a.sharing
+	in.Sharing, in.Tray = a.sharing, a.tray
 	for _, p := range a.phones {
 		in.Phones = append(in.Phones, *p)
 	}
