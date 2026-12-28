@@ -1,4 +1,6 @@
 // Small pieces every screen shares.
+import { stepsOf } from '../model/rules.js';
+
 const ICONS = {
   home: 'M3 11 L12 4 L21 11 M6 9.5 V20 H18 V9.5', body: 'M12 2.5 A2.5 2.5 0 1 1 11.99 2.5 M6 10 H18 M12 8 V15 M12 15 L8.5 21 M12 15 L15.5 21',
   workouts: 'M3 9 V15 M6.5 6.5 V17.5 M17.5 6.5 V17.5 M21 9 V15 M6.5 12 H17.5', programs: 'M6 5 H18 A2 2 0 0 1 20 7 V18 A2 2 0 0 1 18 20 H6 A2 2 0 0 1 4 18 V7 A2 2 0 0 1 6 5 M4 10 H20 M8.5 3 V7 M15.5 3 V7',
@@ -17,6 +19,7 @@ export const IconButton = ({ icon, label, className = '', ...rest }) => <button 
 export const Pill = ({ on, dot, children, ...rest }) => <button type="button" className={`pill ${on ? 'on' : ''}`} aria-pressed={!!on} {...rest}>{dot && <Dot color={dot} size={10} />}<span>{children}</span></button>;
 export const Dot = ({ color, size = 12 }) => <span className="dot" style={{ width: size, height: size, background: color }} />;
 export const Card = ({ children, className = '', ...rest }) => <section className={`card ${className}`} {...rest}>{children}</section>;
+export const How = ({ ex }) => <ol className="how">{stepsOf(ex).map((s) => <li key={s}>{s}</li>)}</ol>;
 export const Bar = ({ value, color, height = 12 }) => <div className="bar" style={{ height }}><div style={{ width: `${Math.max(1, Math.min(100, value))}%`, height, background: color }} /></div>;
 export const Header = ({ title, sub, onBack, right }) => (
   <header className="top">

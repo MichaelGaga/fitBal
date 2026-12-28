@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
-import { EX, EX_GROUPS, HOW, PART } from '../model/data.js';
+import { EX, EX_GROUPS, PART } from '../model/data.js';
 import { amountStep, amountText, balanceIdeas, colorsFor, COLOR, count, partStatus, physioOwed, planOf, sessionName, sideText } from '../model/rules.js';
 import { PhysioRow } from './Counterbalance.jsx';
 import { Figure } from '../ui/Figure.jsx';
-import { Button, Card, Dot, Header, IconButton, Pill } from '../ui/parts.jsx';
+import { Button, Card, Dot, Header, How, IconButton, Pill } from '../ui/parts.jsx';
 
 // minus, a number you can also type, plus
 function Stepper({ name, unit, value, step, min, max, onChange }) {
@@ -32,7 +32,7 @@ export function Log({ fit }) {
         <label htmlFor="ex" className="small">Exercise</label>
         <select id="ex" className="field" value={s.ex} onChange={(e) => fit.chooseExercise(e.target.value)}>{EX_GROUPS.map((g) => <optgroup key={g.name} label={g.name}>{g.ids.map((id) => <option key={id} value={id}>{EX[id].name}</option>)}</optgroup>)}</select>
         <div className="row small" style={{ flexWrap: 'wrap', gap: '4px 12px' }}>{[...ex.parts, ...ex.joints].map((p) => <span className="row" style={{ gap: 6 }} key={p}><Dot color={partStatus(fit.logs, p, fit.now).color} size={10} />{PART[p].name}</span>)}</div>
-        {HOW[s.ex] && <p className="note ink">{HOW[s.ex]}</p>}
+        <How ex={s.ex} />
         {ex.sided && <div className="tabs">{[['L', 'Left'], ['B', 'Both'], ['R', 'Right']].map(([id, name]) => <Pill key={id} on={s.side === id} onClick={() => fit.adjust({ side: id })}>{name}</Pill>)}</div>}
       </Card>
       <Card>
@@ -72,7 +72,7 @@ export function Balance({ fit }) {
         <Button icon="play" className="large" onClick={() => fit.startPhysio(owed.map((o) => o.plan))}>{owed.length > 1 ? `Do all ${owed.length} now` : 'Do it now'}</Button>
       </> : <Card><div className="row"><Dot color={COLOR.green} /><h2>No physio owed</h2></div><p className="note">Every part you worked has had its physio.</p></Card>}
       {older > 0 && <Button look="line" onClick={() => fit.go('counter')}>See {older} more owed from before</Button>}
-      {ideas.length > 0 && <Card className="list"><h2>Next time, even out the strength</h2>{ideas.map(({ ex, why }) => <div className="item" key={ex}><div className="grow"><p className="bold">{EX[ex].name}</p><p className="small">{why}</p></div><Button look="line" className="tight" aria-label={`Start ${EX[ex].name}`} onClick={() => fit.startSet(ex)}>Start</Button></div>)}</Card>}
+      {ideas.length > 0 && <Card className="list"><h2>Next time, even out the strength</h2>{ideas.map(({ ex, why }) => <div className="item" key={ex}><div className="grow"><p className="bold">{EX[ex].name}</p><p className="small">{why}.</p><How ex={ex} /></div><Button look="line" className="tight" aria-label={`Start ${EX[ex].name}`} onClick={() => fit.startSet(ex)}>Start</Button></div>)}</Card>}
       <Button look="dark" onClick={fit.endSession}>Done for today</Button>
       <p className="small center">{all.length ? 'What is left stays on Home until you do it. ' : ''}Stop if anything hurts.</p>
     </main>

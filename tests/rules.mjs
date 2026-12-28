@@ -1,7 +1,7 @@
 // Checks the rules for joints and counterbalance. Usage (from web/, with this file copied in): node rules.mjs
 import assert from 'node:assert/strict';
 import { BODY, EX, HOW, JOINTS, PHYSIO, WORKOUTS } from './src/model/data.js';
-import { areas, bodyColors, COLOR, HOUR, partStatus, physioFor, physioOwed, totals, weekStats, workoutState } from './src/model/rules.js';
+import { areas, bodyColors, COLOR, HOUR, partStatus, physioFor, physioOwed, stepsOf, totals, weekStats, workoutState } from './src/model/rules.js';
 
 const now = Date.now(), set = (ex, hoursAgo, side = 'B') => ({ id: ex + hoursAgo + side, sid: 's', wk: '', ex, n: 10, side, eff: 6, kg: 0, at: now - hoursAgo * HOUR });
 const workout = (id) => WORKOUTS.find((w) => w.id === id), key = (logs, part) => partStatus(logs, part, now).key;
@@ -57,3 +57,8 @@ const old = [...even.filter((s) => s.ex !== 'situp'), { ...set('situp', 24 * 9),
 assert.equal(core.text, 'Not worked for 9 days'); assert.ok(!found(...old)[0].includes('core')); // a lot of work long ago is still neglected now
 assert.equal(areas([...even, set('thighstr', 1)], now).most.length, areas(even, now).most.length); // stretches are not work
 console.log('ok   areas');
+
+// every exercise says how to do it, in at least two short steps
+for (const e of Object.values(EX)) { assert.ok(HOW[e.id], `${e.id} has no how-to`); const steps = stepsOf(e.id); assert.ok(steps.length >= 2 && steps.every((s) => s.length <= 120), e.id); assert.equal(steps.join(' '), HOW[e.id]); }
+assert.equal(Object.keys(HOW).length, Object.keys(EX).length);
+console.log('ok   how-to for every exercise');

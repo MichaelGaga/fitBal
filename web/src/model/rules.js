@@ -1,5 +1,5 @@
 // MODEL: every rule in FitBal. Plain functions, no screens in here.
-import { BODY, EX, JOINTS, LOWER, PAIR, PART, PARTS, PHYSIO, UPPER, WORKOUT, WORKOUTS } from './data.js';
+import { BODY, EX, HOW, JOINTS, LOWER, PAIR, PART, PARTS, PHYSIO, UPPER, WORKOUT, WORKOUTS } from './data.js';
 
 export const HOUR = 3600e3;
 export const DAY = 24 * HOUR;
@@ -125,7 +125,8 @@ export const rankedWorkouts = (logs, now, keep = () => true) =>
 // the exercises a session runs through, if it has a list, and what to call it
 export const planOf = (s) => s.plan || (WORKOUT[s.wk] ? WORKOUT[s.wk].ex : null);
 export const sessionName = (s) => (s.plan ? 'Counterbalance' : WORKOUT[s.wk] ? WORKOUT[s.wk].name : null);
-export const planText = (e) => `${e.sets > 1 ? e.sets + ' x ' : ''}${amountText(e.x, e.n)}${EX[e.x].sided && e.side === 'B' ? ' each' : sideText(e.side)}`;
+export const stepsOf = (ex) => HOW[ex].match(/[^.]+\./g).map((s) => s.trim());
+export const planText = (e) => `${e.sets > 1 ? e.sets + ' x ' : ''}${amountText(e.x, e.n)}${EX[e.x].sided && e.side === 'B' ? ' each side' : sideText(e.side)}`;
 
 // ---------- counterbalance: every part you work owes its physio move until you do it
 export const physioPlan = (ex, n, side) => ({ x: ex, sets: 1, n, side: side || 'B' });

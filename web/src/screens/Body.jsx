@@ -2,26 +2,28 @@ import { useState } from 'react';
 import { EX, JOINTS, PART, PARTS } from '../model/data.js';
 import { bodyColors, COLOR, dailyGain, lastWorked, partStatus, physioFor, planText, rankedWorkouts, readyText, recovered, totals, whenText } from '../model/rules.js';
 import { Figure } from '../ui/Figure.jsx';
+import { MUSCLE } from '../ui/figureShapes.js';
 import { WorkoutRow } from './Workouts.jsx';
-import { Bar, Button, Card, Dot, Header, Pill, Tabs } from '../ui/parts.jsx';
+import { Bar, Button, Card, Dot, Header, How, Pill, Tabs } from '../ui/parts.jsx';
 
 const lastText = (logs, id) => { const t = lastWorked(logs, id); return t ? `Last worked ${whenText(t)}` : 'Nothing logged yet'; };
 
 export function Body({ fit }) {
   const { logs, now } = fit, id = fit.screen.part || 'chest', status = partStatus(logs, id, now), colors = bodyColors(logs, now), physio = physioFor(logs, id, now);
-  const pick = (part) => fit.swap({ part });
+  const seen = MUSCLE[id] && fit.screen.view, pick = (part, view) => fit.swap({ part, view }); // view: which figure was tapped, none for the names below it
   return (<>
     <Header title="Body map" sub="Tap a part to see its stats and workouts" />
     <main>
       <Card>
-        <div className="figures">{['front', 'back'].map((view) => <div key={view} className="col center" style={{ gap: 4 }}><Figure view={view} width={112} colors={colors} onPick={pick} picked={id} /><p className="small">{view === 'front' ? 'Front' : 'Back'}</p></div>)}</div>
+        <div className="figures">{['front', 'back'].map((view) => <div key={view} className="col center" style={{ gap: 4 }}><Figure view={view} width={112} colors={colors} onPick={(part) => pick(part, view)} picked={seen && seen !== view ? null : id} /><p className="small">{view === 'front' ? 'Front' : 'Back'}</p></div>)}</div>
         <div className="legend">{[['Ready', 'green'], ['Light', 'amber'], ['Recover', 'red'], ['Not worked', 'none']].map(([n, k]) => <span key={k}><Dot color={COLOR[k]} size={10} />{n}</span>)}</div>
       </Card>
       <Card>
         <div className="row"><Dot color={status.color} size={14} /><h2 className="grow big">{PART[id].name}</h2><span className="bold note ink">{status.label}</span></div>
+        {seen && MUSCLE[id][seen] !== PART[id].name && <p className="note ink">{MUSCLE[id][seen]}, counted under {PART[id].name}</p>}
         <p className="small">{lastText(logs, id)}. {readyText(logs, id, now)}</p>
         <div className="row"><Button look="dark" icon="stats" className="grow" onClick={() => fit.go('part', { id, tab: 'stats' })}>See stats</Button><Button look="line" icon="workouts" className="grow" onClick={() => fit.go('part', { id, tab: 'workouts' })}>See workouts</Button></div>
-        <div className="inset row"><div className="grow"><p className="small">Physio for {PART[id].name.toLowerCase()}</p><p className="bold">{EX[physio.plan.x].name}</p><p className="row small">{physio.owed && <Dot color={COLOR.amber} size={9} />}{planText(physio.plan)}. {physio.text}</p></div><Button icon="play" aria-label={`Start ${EX[physio.plan.x].name}`} onClick={() => fit.startPhysio([physio.plan])}>Start</Button></div>
+        <div className="inset col"><div className="row"><div className="grow"><p className="small">Physio for {PART[id].name.toLowerCase()}</p><p className="bold">{EX[physio.plan.x].name}</p><p className="row small">{physio.owed && <Dot color={COLOR.amber} size={9} />}{planText(physio.plan)}. {physio.text}</p></div><Button icon="play" aria-label={`Start ${EX[physio.plan.x].name}`} onClick={() => fit.startPhysio([physio.plan])}>Start</Button></div><How ex={physio.plan.x} /></div>
       </Card>
       {[['Muscles', PARTS], ['Joints', JOINTS]].map(([title, list]) => <div className="col" style={{ gap: 6 }} key={title}><h2>{title}</h2><div className="wrap">{list.map((p) => <Pill key={p.id} on={p.id === id} dot={partStatus(logs, p.id, now).color} onClick={() => pick(p.id)}>{p.name}</Pill>)}</div></div>)}
     </main>

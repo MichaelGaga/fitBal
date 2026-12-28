@@ -38,3 +38,5 @@ export const JOINT_SHAPES = {
   knee: "M76 286 Q83 282 90 285 Q94 292 90 299 Q83 303 76 298 Q72 292 76 286 Z", ankle: "M74.5 380 Q75.5 374 82 374 Q89.5 374.5 89.5 380.5 Q88.5 386.5 81.5 386.5 Q74.5 386 74.5 380 Z",
 };
 export const NECK = { front: "M90 46 Q100 55 110 46 L112 61 Q106 68 100 68 Q94 68 88 61 Z", back: "M90 47 Q100 53 110 47 L108 57 Q104 60 100 58 Q96 60 92 57 Z" };
+// Parts whose front and back are different muscles. Tapping one side of these does not light up the other.
+export const MUSCLE = { arm: { front: 'Biceps', back: 'Triceps' }, glute: { front: 'Hips', back: 'Glutes' }, leg: { front: 'Thighs', back: 'Hamstrings' }, calf: { front: 'Shins', back: 'Calves' } };
