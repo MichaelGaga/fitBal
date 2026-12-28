@@ -12,7 +12,7 @@ const step = async (name, f) => { try { await f(); } catch (e) { ok(`${name}: ${
 let a = open(), b, cut = false;
 await step('join', async () => {
   await a.see('Your name'); await a.tap('Start').catch(() => {}); ok('asks for a name', a.has('Type your name first'));
-  await a.type('#name', '  Alex  '); await a.tap('Start'); await a.see('Body today'); ok('joined', a.has('Alex') && a.has('Not worked15') && a.has('Nothing logged yet'));
+  await a.type('#name', '  Alex  '); await a.tap('Start'); await a.see('Body today'); ok('joined', a.has('Alex') && a.has('Not worked16') && a.has('Nothing logged yet'));
 });
 await step('log a set', async () => {
   await a.tap('Log a set'); await a.tap('More amount'); await a.type('input[aria-label="Weight, kg, optional"]', '12,5'); await a.tap('Effort 9'); await a.tap('Save this set');
@@ -20,7 +20,7 @@ await step('log a set', async () => {
   const s = onPC('Alex').logs[0]; ok('set reached the PC exactly', s.ex === 'pushup' && s.n === 11 && s.kg === 12.5 && s.eff === 9 && s.side === 'B' && Date.now() - s.at < 5000);
   await a.tap('Finish and see what to balance'); ok('balance ideas', a.has('Reverse fly') && a.has('Rows') && a.has('1 set saved')); ok('physio for each part worked', a.has('Now balance it') && a.has('Upper back extension20 reps. Chest.Lie on your front') && a.has('Do all 5 now') && a.has('Forearm turns10 reps each side. Elbows.')); await a.tap('Done for today');
   ok('still owed on Home', a.has('Counterbalance5 owed') && a.has('Physio for your')); ok('areas on Home', a.has('Working most: ') && a.has('Neglected: neck'));
-  ok('body map changed', a.has('Recover5') && a.has('Not worked10') && a.has('Last: Push ups, just now, 1 set')); ok('chest is red', a.html().includes('fill="#FF4757"'));
+  ok('body map changed', a.has('Recover5') && a.has('Not worked11') && a.has('Last: Push ups, just now, 1 set')); ok('chest is red', a.html().includes('fill="#FF4757"'));
 });
 await step('whole workout', async () => {
   await a.tab('Workouts'); await a.tap('Fight'); ok('filter', a.button('Start Fight moves: kicks') && !a.button('Start Get Strong')); await a.tap('All'); await a.tap('Start Physio'); ok('says how before it starts', a.has('How to do it') && a.has('Lie on your side, elbow under your shoulder.') && a.has('3 x 30 sec each side')); await a.tap('Start workout');
@@ -32,7 +32,7 @@ await step('whole workout', async () => {
 });
 await step('second phone', async () => {
   b = open({ offline: () => cut }); await b.see('Tap your name'); ok('sees Alex in the list', b.button('Alex')); await b.type('#name', 'alex'); await b.tap('Start'); await b.see('That name is taken'); await b.type('#name', 'Tari <b>'); await b.tap('Start'); await b.see('Body today');
-  ok('own empty body map', b.has('Not worked15') && b.has('Tari <b>')); const raw = await (await fetch(pc.url + 'api/me?id=' + onPC('Tari <b>').id)).text(); ok("cannot see Alex's workouts", !raw.includes('pushup') && raw.includes('Alex'));
+  ok('own empty body map', b.has('Not worked16') && b.has('Tari <b>')); const raw = await (await fetch(pc.url + 'api/me?id=' + onPC('Tari <b>').id)).text(); ok("cannot see Alex's workouts", !raw.includes('pushup') && raw.includes('Alex'));
 });
 await step('programs shared between phones', async () => {
   await a.tab('Programs'); await a.tap('Create a program'); ok('needs one workout', a.button('Pick at least one workout').disabled); await a.type('#pname', 'Alex special'); await a.tap('Get Strong'); await a.tap('Rest'); await a.tap('Road work'); await a.tap('Save program');
@@ -52,18 +52,18 @@ await step('joints', async () => { // their own list, stats and workouts
 });
 await step('counterbalance', async () => { // work a part, owe its physio, do it, owe nothing
   await b.tab('Home'); ok('nothing owed yet', b.has('Nothing owed.') && !b.button('Do my physio')); await b.tap('Log a set'); await b.type('#ex', 'lunge'); await b.tap('Right'); await b.tap('Save this set'); await b.tap('Finish and see what to balance');
-  ok('right side only', b.has('Straight leg raise10 reps right. Knees.')); await b.tap('Start Straight leg raise'); ok('says how', b.has('Lift the straight leg') && b.has('Exercise 1 of 1')); await b.tap('Save this set'); await b.see('Physio still owed'); ok('knees cleared', !b.has('Straight leg raise') && b.has('Do all 3 now')); await b.tap('Done for today');
+  ok('right side only', b.has('Straight leg raise10 reps right. Knees.')); await b.tap('Start Straight leg raise'); ok('says how', b.has('Lift the straight leg') && b.has('Exercise 1 of 1')); await b.tap('Save this set'); await b.see('Physio still owed'); ok('knees cleared', !b.has('Straight leg raise') && b.has('Do all 4 now')); await b.tap('Done for today');
   await b.tap('Do my physio'); await b.see('You owe'); ok('explains before it starts', b.has('Stand and hold on to something.')); ok('every part listed', ['Neck', 'Knees', 'Wrists', 'Ankles'].every((n) => b.has(n))); await b.tab('Body'); await b.tap('Ankles'); ok('body map offers it', b.has('Physio for ankles') && b.has('Owed since')); await b.tab('Home');
-  await b.tap('Do my physio'); await b.tap('Do all 3 now'); await b.see('Exercise 1 of 3'); await b.tab('Home'); ok('can carry on with it', b.has('You are in the middle ofCounterbalance')); await b.tap('Carry on'); for (let i = 0; i < 3; i++) await b.tap('Save this set'); await b.see('You are balanced'); await b.tap('Done for today');
-  ok('nothing owed after it', b.has('Nothing owed.') && b.has('Not worked')); ok('physio did not load anything', b.has('Recover4')); await b.tap('History'); ok('history names it', b.has('Counterbalance')); for (const n of ['Counterbalance', 'Straight leg raise', 'Lunges']) await b.tap(`Delete ${n}`); await until('cleared', () => onPC('Tari <b>').logs.length === 0);
+  await b.tap('Do my physio'); await b.tap('Do all 4 now'); await b.see('Exercise 1 of 4'); await b.tab('Home'); ok('can carry on with it', b.has('You are in the middle ofCounterbalance')); await b.tap('Carry on'); for (let i = 0; i < 4; i++) await b.tap('Save this set'); await b.see('You are balanced'); await b.tap('Done for today');
+  ok('nothing owed after it', b.has('Nothing owed.') && b.has('Not worked')); ok('physio did not load anything', b.has('Recover5')); await b.tap('History'); ok('history names it', b.has('Counterbalance')); for (const n of ['Counterbalance', 'Straight leg raise', 'Lunges']) await b.tap(`Delete ${n}`); await until('cleared', () => onPC('Tari <b>').logs.length === 0);
 });
 await step('highlight', async () => { // only the muscle you tap, unless the other view shows the same one
   await a.tab('Body'); const fig = (v) => a.d.querySelector(`svg[aria-label^="Body, ${v} view"]`), lit = () => ['front', 'back'].map((v) => fig(v).querySelectorAll('path[stroke="#16191D"]').length);
   const press = async (v, d) => { [...fig(v).querySelectorAll('path')].find((p) => p.getAttribute('d').startsWith(d) && p.style.cursor === 'pointer').dispatchEvent(new a.w.MouseEvent('click', { bubbles: true })); await wait(12); return lit(); };
   const same = (x, y) => JSON.stringify(x) === JSON.stringify(y);
-  ok('thighs only', same(await press('front', 'M73 189'), [4, 0]) && a.has('Thighs, counted under Legs')); ok('hamstrings only', same(await press('back', 'M71 208'), [0, 4]) && a.has('Hamstrings, counted under Legs'));
+  ok('thighs only', same(await press('front', 'M73 189'), [4, 0]) && a.has('Physio for thighs') && !a.has('counted under')); ok('hamstrings only', same(await press('back', 'M71 208'), [0, 4]) && a.has('Physio for hamstrings') && a.has('Hamstring stretch'));
   ok('biceps, triceps, shins and glutes too', same(await press('front', 'M58 103'), [2, 0]) && same(await press('back', 'M58 103'), [0, 2]) && same(await press('front', 'M73 301'), [4, 0]) && same(await press('back', 'M98.5 182'), [0, 2]));
-  ok('core and shoulders on both', same(await press('front', 'M87 113'), [10, 2]) && same(await press('front', 'M83 66'), [2, 2])); await a.tap('Legs'); ok('the name lights up all of it', same(lit(), [4, 4]) && !a.has('counted under'));
+  ok('core and shoulders on both', same(await press('front', 'M87 113'), [10, 2]) && same(await press('front', 'M83 66'), [2, 2])); await a.tap('Arms'); ok('the name lights up all of it', same(lit(), [2, 2]) && !a.has('counted under'));
 });
 await step('body map', async () => { await a.tab('Body'); for (const [n, t] of [['Neck', 'Nothing logged yet'], ['Chest', 'Last worked'], ['Lower back', 'Light work from']]) { await a.tap(n); await a.see(t); } await a.tap('See stats'); ok('part stats', a.has('Recovered') && a.has('Sets, 7 days')); await a.tap('Workouts'); ok('part workouts', a.has('Workouts that hit it')); await a.tap('Back'); await wait(60); ok('Back works', a.has('Body map')); });
 await step('history', async () => { await a.tab('Home'); await a.tap('History'); ok('sessions', a.has('3 sessions') && a.has('Bird dog plank: 3 x 30 sec')); await a.tap('Delete Physio'); await a.see('Physio deleted'); await until('gone', () => onPC('Alex').logs.length === 2); await a.tap('Undo'); await until('back', () => onPC('Alex').logs.length === 13); ok('undo brings all sets back', a.has('Bird dog plank: 3 x 30 sec')); });

@@ -10,8 +10,8 @@ export const FRONT = [
   ["core", "M88.5 163 L98.5 163 L98.5 184 Q91 176 88.5 163 Z"],
   ["core", "M78 109 Q82 111 84 114 Q82 138 85 163 Q78 158 77 147 Q75 126 78 109 Z"],
   ["glute", "M78 163 Q84 168 87 171 Q91 181 98 188 L98 199 Q86 195 74 184 Q75 172 78 163 Z"],
-  ["leg", "M73 189 Q80 194 86 197 Q91 226 87 262 Q86 275 81 283 Q73 278 71 262 Q64 232 67 209 Q69 197 73 189 Z"],
-  ["leg", "M89 199 Q94 201 98 203 Q99 230 94 258 Q92 272 88 280 Q88 268 90 254 Q92 224 89 199 Z"],
+  ["thigh", "M73 189 Q80 194 86 197 Q91 226 87 262 Q86 275 81 283 Q73 278 71 262 Q64 232 67 209 Q69 197 73 189 Z"],
+  ["thigh", "M89 199 Q94 201 98 203 Q99 230 94 258 Q92 272 88 280 Q88 268 90 254 Q92 224 89 199 Z"],
   ["calf", "M73 301 Q80 306 85 305 Q84 330 83 350 L81 378 L77 378 Q74 358 71 338 Q69 316 73 301 Z"],
   ["calf", "M88 304 Q92 302 93 300 Q97 318 92 342 Q89 362 86 378 L84.5 378 Q86 340 88 304 Z"],
 ];
@@ -24,8 +24,8 @@ export const BACK = [
   ["lowback", "M98.5 140 L98.5 178 Q92 172 85 171 Q83 160 86 151 Q91 144 98.5 140 Z"],
   ["core", "M81.5 146 Q83 150 82 158 Q81 166 83 172 Q79 174 77 178 Q76 170 77.5 162 Q79 152 78 142 Z"],
   ["glute", "M98.5 182 Q90 174 82 176 Q73 183 72 197 Q73 209 82 211 Q92 212 98.5 204 Z"],
-  ["leg", "M71 208 Q76 215 85 215 Q88 240 84 266 Q83 276 79 283 Q73 276 71 262 Q66 232 71 208 Z"],
-  ["leg", "M88 215 Q94 214 98 210 Q99 236 94 262 Q92 274 88 282 Q85 278 87 264 Q90 240 88 215 Z"],
+  ["ham", "M71 208 Q76 215 85 215 Q88 240 84 266 Q83 276 79 283 Q73 276 71 262 Q66 232 71 208 Z"],
+  ["ham", "M88 215 Q94 214 98 210 Q99 236 94 262 Q92 274 88 282 Q85 278 87 264 Q90 240 88 215 Z"],
   ["calf", "M73 298 Q79 294 83 300 Q85 318 83 338 Q80 344 76 340 Q69 320 73 298 Z"],
   ["calf", "M86 300 Q90 294 94 299 Q98 318 92 340 Q88 346 85.5 339 Q87 318 86 300 Z"],
 ];
@@ -39,4 +39,4 @@ export const JOINT_SHAPES = {
 };
 export const NECK = { front: "M90 46 Q100 55 110 46 L112 61 Q106 68 100 68 Q94 68 88 61 Z", back: "M90 47 Q100 53 110 47 L108 57 Q104 60 100 58 Q96 60 92 57 Z" };
 // Parts whose front and back are different muscles. Tapping one side of these does not light up the other.
-export const MUSCLE = { arm: { front: 'Biceps', back: 'Triceps' }, glute: { front: 'Hips', back: 'Glutes' }, leg: { front: 'Thighs', back: 'Hamstrings' }, calf: { front: 'Shins', back: 'Calves' } };
+export const MUSCLE = { arm: { front: 'Biceps', back: 'Triceps' }, glute: { front: 'Hips', back: 'Glutes' }, calf: { front: 'Shins', back: 'Calves' } };
