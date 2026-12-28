@@ -20,6 +20,9 @@ main { flex: 1; padding: 16px 16px 20px; display: flex; flex-direction: column; 
 .card { background: #fff; border: 1px solid var(--line); border-radius: 16px; padding: 16px; display: flex; flex-direction: column; gap: 10px; }
 .card.list { gap: 0; padding: 4px 14px 6px; } .card.list > h2 { padding: 12px 0; } .card.side { flex-direction: row; align-items: center; }
 .item { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-top: 1px solid var(--line); } .card.list > .item:first-child { border-top: 0; }
+.howto { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 6px; } .howto .how { flex: 3 1 170px; margin: 0; }
+.move { flex: 2 1 124px; min-width: 0; height: 132px; padding: 6px; border: 0; border-radius: 12px; background: #EEF2F5; position: relative; display: block; } .inset .move { background: #fff; } .move svg { display: block; width: 100%; height: 100%; } .move .halt { position: absolute; right: 6px; bottom: 6px; width: 28px; height: 28px; border-radius: 50%; background: var(--ink); color: #fff; display: flex; align-items: center; justify-content: center; }
+.move .near, .move .far { stroke: #fff; stroke-width: 1; } .move .near { fill: #47525D; } .move .far { fill: #A3AEB8; } .move .hot { fill: #FF0080; } .move .hotfar { fill: #FF9CCB; } .move .prop { fill: #D3DBE2; stroke: #AEBAC4; stroke-width: 2.4; stroke-linejoin: round; stroke-linecap: round; } .move .held { fill: var(--ink); stroke: #fff; stroke-width: .8; } .move .ring { fill-rule: evenodd; } .move .wire { fill: none; stroke: var(--ink); stroke-width: 1.8; } .move .ground { stroke: #C3CDD5; stroke-width: 1.6; }
 .how { margin: 2px 0 0; padding: 0 0 0 20px; font-size: 14px; line-height: 1.4; display: flex; flex-direction: column; gap: 3px; } .how li::marker { color: var(--leaf); font-weight: 600; }
 .inset { background: var(--ground); border-radius: 12px; padding: 12px; }
 .dot { border-radius: 50%; flex: none; display: inline-block; }

@@ -40,7 +40,7 @@ export function Workout({ fit }) {
         <div className="inset row"><Dot color={state.color} /><span className="note ink">{state.text}</span></div>
       </Card>
       {start}
-      <Card className="list"><h2>How to do it</h2>{w.ex.map((e, i) => <div className="item" key={i}><div className="grow"><p className="bold">{EX[e.x].name}</p><p className="small">{planText(e)}. {EX[e.x].parts.map((p) => PART[p].name).join(', ')}.</p><How ex={e.x} /></div></div>)}</Card>
+      <Card className="list"><h2>How to do it</h2><p className="small" style={{ paddingBottom: 8 }}>Pink is the muscle it works. Tap a picture to stop it.</p>{w.ex.map((e, i) => <div className="item" key={i}><div className="grow"><p className="bold">{EX[e.x].name}</p><p className="small">{planText(e)}. {EX[e.x].parts.map((p) => PART[p].name).join(', ')}.</p><How ex={e.x} /></div></div>)}</Card>
       {start}
     </main>
   </>);

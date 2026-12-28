@@ -1,4 +1,6 @@
 // Checks the rules for joints and counterbalance. Usage (from web/, with this file copied in): node rules.mjs
+import { MOVES } from './src/model/moves.js';
+import { bones, FLOOR, poseAt, poses, shapes } from './src/model/rig.js';
 import assert from 'node:assert/strict';
 import { BODY, EX, HOW, JOINTS, PHYSIO, WORKOUTS } from './src/model/data.js';
 import { areas, bodyColors, COLOR, HOUR, partStatus, physioFor, physioOwed, stepsOf, totals, weekStats, workoutState } from './src/model/rules.js';
@@ -69,3 +71,18 @@ console.log('ok   areas');
 for (const e of Object.values(EX)) { assert.ok(HOW[e.id], `${e.id} has no how-to`); const steps = stepsOf(e.id); assert.ok(steps.length >= 2 && steps.every((s) => s.length <= 120), e.id); assert.equal(steps.join(' '), HOW[e.id]); }
 assert.equal(Object.keys(HOW).length, Object.keys(EX).length);
 console.log('ok   how-to for every exercise');
+
+// every exercise has a moving picture: it loops, reaches everything it says it reaches, stays above the floor and lights up a muscle
+for (const e of Object.values(EX)) {
+  const move = MOVES[e.id]; assert.ok(move, `${e.id} has no moving picture`); const { total } = poses(move); assert.ok(total > .3 && total < 9, `${e.id} takes ${total} s`);
+  const names = shapes(move, e.parts, 0).map((s) => s[0] + s[1]).join(); let prev = null;
+  assert.ok(shapes(move, e.parts, 0).some((s) => s[1].startsWith('hot')), `${e.id} lights up nothing`);
+  for (let t = 0; t < total; t += .02) {
+    const now = shapes(move, e.parts, t), b = bones(move, poseAt(move, t)); assert.equal(now.map((s) => s[0] + s[1]).join(), names, e.id); assert.ok(now.every((s) => !/NaN|undefined|Infinity/.test(s[2])), e.id);
+    for (const [k, limb] of Object.entries({ A: b.A, B: b.B, L: b.L, M: b.M })) { assert.ok(limb.short < 3, `${e.id} ${k} is ${limb.short.toFixed(1)} too short at ${t.toFixed(2)}`); assert.ok(limb.mid[1] < FLOOR + 1 && limb.end[1] < FLOOR + 1, `${e.id} ${k} goes under the floor at ${t.toFixed(2)}`); }
+    if (prev) for (const k of ['A', 'B', 'L', 'M']) assert.ok(Math.hypot(b[k].mid[0] - prev[k].mid[0], b[k].mid[1] - prev[k].mid[1]) < 12, `${e.id} ${k} jumps at ${t.toFixed(2)}`);
+    prev = b;
+  }
+}
+assert.equal(Object.keys(MOVES).length, Object.keys(EX).length);
+console.log('ok   moving picture for every exercise');

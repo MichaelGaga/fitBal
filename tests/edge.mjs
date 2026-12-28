@@ -33,18 +33,25 @@ const faults = (page) => page.evaluate(() => {
   return [...new Set(said)];
 });
 
+// The pictures of the exercises: the ones on screen move, a tap stops one, and another tap starts it again.
+async function moving(name, page) {
+  const pics = page.locator('.move'), first = pics.first(), pose = () => first.locator('g').innerHTML(); await first.scrollIntoViewIfNeeded(); await page.waitForTimeout(200);
+  const a = await pose(); await page.waitForTimeout(600); const b = await pose(); await first.tap(); await page.waitForTimeout(100); const c = await pose(); await page.waitForTimeout(400); const d = await pose(); await first.tap(); await page.waitForTimeout(600); const f = await pose();
+  ok(`${name}: ${await pics.count()}, moving, stopped by a tap and started again`, a !== b && c === d && f !== d); await page.evaluate(() => scrollTo(0, 0));
+}
+
 async function phone(size, width, height) {
   const page = await (await browser.newContext({ viewport: { width, height }, deviceScaleFactor: 2, isMobile: true, hasTouch: true })).newPage(); page.setDefaultTimeout(8000);
   page.on('pageerror', (e) => errors.push(e.message)); page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
   const tap = (name, exact = true) => page.getByRole('button', { name, exact }).first().tap(), tab = (name) => page.locator('.nav').getByRole('button', { name, exact: true }).tap();
-  const look = async (name) => { await page.waitForTimeout(120); const f = await faults(page); ok(`${size} ${name}${f.length ? ': ' + f.join('; ') : ''}`, !f.length); await page.screenshot({ path: path.join(out, `${size}-${name}.png`), fullPage: true }); };
+  const look = async (name) => { await page.waitForTimeout(120); const f = await faults(page); ok(`${size} ${name}${f.length ? ': ' + f.join('; ') : ''}`, !f.length); await page.screenshot({ path: path.join(out, `${size}-${name}.png`), fullPage: true, timeout: 40000 }); }; // the whole page at once makes every picture on it move
   await page.goto(url); await page.getByText('Tap your name').waitFor(); await look('01-join');
   await tap('Alex'); await page.getByText('Body today').waitFor(); await look('02-home');
   await tab('Body'); await look('03-body'); await page.locator('svg[aria-label^="Body, front"] path[d^="M73 189"][style*=pointer]').first().tap(); await look('04-body-part'); await tap('See stats'); await look('05-part-stats');
-  await tab('Body'); await tap('Knees', false); await look('05b-knees'); await tab('Workouts'); await look('06-workouts'); await tap('Start Compound with pull ups'); await look('07-workout'); await tap('Start workout'); await look('08-log'); await tap('Save this set'); await page.waitForTimeout(100); await tap('Finish and see what to balance'); await look('09-balance'); await tap('Done for today'); await look('09b-home-owed'); await tap('Do my physio'); await look('09c-counterbalance'); await tap('Do all', false); await look('09d-physio');
+  await tab('Body'); await tap('Knees', false); await look('05b-knees'); await tab('Workouts'); await look('06-workouts'); await tap('Start Compound with pull ups'); await look('07-workout'); await moving(`${size} pictures`, page); await tap('Start workout'); await look('08-log'); await tap('Save this set'); await page.waitForTimeout(100); await tap('Finish and see what to balance'); await look('09-balance'); await tap('Done for today'); await look('09b-home-owed'); await tap('Do my physio'); await look('09c-counterbalance'); await tap('Do all', false); await look('09d-physio');
   await tab('Programs'); await look('10-programs'); await tap('Community'); await look('11-community'); await tap('From my stats'); await look('12-from-stats'); await tap('Mine'); await tap('Create a program'); await look('13-new-program');
   await tab('Statistics'); await look('14-gains'); await tap('Taxes'); await look('15-taxes'); await tap('Insights'); await look('16-insights'); await tap('Notes'); await look('17-notes');
-  await tab('Home'); await tap('History'); await look('18-history');
+  await tab('Home'); await tap('History'); await look('18-history'); await page.close();
 }
 const run = async (name, f) => { try { await f(); } catch (e) { ok(`${name}: ${e.message.split('\n').slice(0, 3).join(' ')}`, false); } };
 await run('phone', () => phone('phone', 390, 844)); await run('small', () => phone('small', 340, 600));
