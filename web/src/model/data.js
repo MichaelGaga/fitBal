@@ -2,28 +2,28 @@
 
 // id, name, true when the left and right side are tracked apart
 export const PARTS = [
-  ['neck', 'Neck'], ['shoulder', 'Shoulders', true], ['chest', 'Chest'], ['arm', 'Arms', true], ['forearm', 'Forearms', true],
+  ['neck', 'Neck'], ['shoulder', 'Shoulders', true], ['chest', 'Chest'], ['bicep', 'Biceps', true], ['tricep', 'Triceps', true], ['forearm', 'Forearms', true],
   ['core', 'Core'], ['back', 'Back'], ['lowback', 'Lower back'], ['glute', 'Hips & glutes', true], ['thigh', 'Thighs', true], ['ham', 'Hamstrings', true], ['calf', 'Calves', true],
 ].map(([id, name, sided]) => ({ id, name, sided: !!sided }));
 // Joints get their own colours and stats. Shoulders, hips and neck are in the list above.
 export const JOINTS = [['elbow', 'Elbows'], ['wrist', 'Wrists'], ['knee', 'Knees'], ['ankle', 'Ankles']].map(([id, name]) => ({ id, name, sided: true, joint: true }));
 export const BODY = [...PARTS, ...JOINTS];
 export const PART = Object.fromEntries(BODY.map((p) => [p.id, p]));
-export const UPPER = ['neck', 'shoulder', 'chest', 'arm', 'forearm', 'back'];
+export const UPPER = ['neck', 'shoulder', 'chest', 'bicep', 'tricep', 'forearm', 'back'];
 export const LOWER = ['glute', 'thigh', 'ham', 'calf'];
 
 // name, parts it works, kind of movement, unit (reps unless said), 1 when done one side at a time
 const RAW_EX = {
-  pushup: ['Push ups',['chest','shoulder','arm'], 'push'],
-  pullup: ['Pull ups',['back','arm','forearm'], 'pull'],
-  dip: ['Dips',['chest','arm','shoulder'], 'push'],
+  pushup: ['Push ups',['chest','shoulder','tricep'], 'push'],
+  pullup: ['Pull ups',['back','bicep','forearm'], 'pull'],
+  dip: ['Dips',['chest','tricep','shoulder'], 'push'],
   squat: ['Squats',['thigh','glute'], 'legs'],
   deepsquat: ['Deep squats',['thigh','glute'], 'legs'],
   lunge: ['Lunges',['thigh','ham','glute'], 'legs','reps',1],
-  curl: ['Bicep curls',['arm','forearm'], 'pull'],
-  bench: ['Bench press',['chest','shoulder','arm'], 'push'],
-  row: ['Rows',['back','arm'], 'pull'],
-  lat: ['Lat pulldown',['back','arm'], 'pull'],
+  curl: ['Bicep curls',['bicep','forearm'], 'pull'],
+  bench: ['Bench press',['chest','shoulder','tricep'], 'push'],
+  row: ['Rows',['back','bicep'], 'pull'],
+  lat: ['Lat pulldown',['back','bicep'], 'pull'],
   revfly: ['Reverse fly',['shoulder','back'], 'pull'],
   bridge: ['Bridge',['glute','ham','lowback'], 'hinge'],
   legraise: ['Leg raises',['core'], 'core'],
@@ -32,14 +32,14 @@ const RAW_EX = {
   crunch: ['Crunch',['core'], 'core'],
   calfraise: ['Calf raises',['calf'], 'calf','reps',1],
   blade: ['Shoulder blade raises',['back','shoulder'], 'pull'],
-  kbpress: ['Kettlebell press',['shoulder','arm'], 'push','reps',1],
+  kbpress: ['Kettlebell press',['shoulder','tricep'], 'push','reps',1],
   prone: ['Prone trunk push ups',['lowback','chest'], 'hinge'],
   run: ['Run',['thigh','ham','calf'], 'legs','m'],
   skip: ['Skip rope',['calf'], 'calf','skips'],
-  djab: ['Double jab',['shoulder','arm'], 'punch'],
-  jabcross: ['Jab cross',['shoulder','arm'], 'punch'],
-  hooks: ['Hooks',['shoulder','arm'], 'punch'],
-  upper: ['Uppercuts',['shoulder','arm'], 'punch'],
+  djab: ['Double jab',['shoulder','tricep'], 'punch'],
+  jabcross: ['Jab cross',['shoulder','tricep'], 'punch'],
+  hooks: ['Hooks',['shoulder','bicep'], 'punch'],
+  upper: ['Uppercuts',['shoulder','bicep'], 'punch'],
   teep: ['Teep',['thigh','glute','core'], 'kick','reps',1],
   rside: ['Rear sidekick',['thigh','glute'], 'kick','reps',1],
   fside: ['Front sidekick',['thigh','glute'], 'kick','reps',1],
@@ -57,12 +57,13 @@ const RAW_EX = {
   upback: ['Upper back extension',['back'], 'hinge'],
   plank: ['Plank with straight arms',['core','shoulder'], 'core','sec'],
   scap: ['Scapular push up',['shoulder','back'], 'push'],
-  handstand: ['Handstand',['shoulder','arm'], 'push','sec'],
+  handstand: ['Handstand',['shoulder','tricep'], 'push','sec'],
   waist: ['Hands to waist circles',['lowback'], 'hinge'],
   crossarm: ['Cross arm hold',['shoulder'], 'pull','sec',1],
-  crossback: ['Cross arm behind hold',['shoulder','arm'], 'pull','sec',1],
+  crossback: ['Cross arm behind hold',['shoulder','bicep'], 'pull','sec',1],
   neck: ['Neck up and down',['neck'], 'neck'],
   lbstretch: ['Lower back stretch',['lowback','glute'], 'hinge','sec'],
+  tristr: ['Triceps stretch',['tricep'], 'push','sec',1],
   thighstr: ['Front of thigh stretch',['thigh'], 'legs','sec',1],
   hamstr: ['Hamstring stretch',['ham'], 'hinge','sec',1],
   calfstr: ['Calf stretch',['calf'], 'calf','sec',1],
@@ -82,17 +83,17 @@ export const EX_GROUPS = [
   ['Strength', 'squat deepsquat lunge pushup pullup dip curl bench row lat revfly bridge legraise sideraise situp crunch calfraise blade kbpress prone'],
   ['Cardio', 'run skip'],
   ['Fight', 'djab jabcross hooks upper teep rside fside inlow outlow body head spinback spinheel'],
-  ['Physio and stretches', 'birddog copen hipext benthip backarm upback plank scap handstand waist crossarm crossback lbstretch neck thighstr hamstr calfstr kneelift onefoot turns wriststr'],
+  ['Physio and stretches', 'birddog copen hipext benthip backarm upback plank scap handstand waist crossarm crossback lbstretch neck tristr thighstr hamstr calfstr kneelift onefoot turns wriststr'],
 ].map(([name, ids]) => ({ name, ids: ids.split(' ') }));
 
 // Physio never asks for more physio. The gentle ones do not load a part either, so doing them never turns it red.
-const PHYSIO_IDS = EX_GROUPS[3].ids, GENTLE = 'backarm upback waist crossarm crossback lbstretch thighstr hamstr calfstr kneelift onefoot turns wriststr'.split(' ');
+const PHYSIO_IDS = EX_GROUPS[3].ids, GENTLE = 'backarm upback waist crossarm crossback lbstretch tristr thighstr hamstr calfstr kneelift onefoot turns wriststr'.split(' ');
 export const EX = Object.fromEntries(Object.entries(RAW_EX).map(([id, [name, parts, move, unit, sided]]) =>
   [id, { id, name, parts, joints: JOINTS_OF[id] || [], move, unit: unit || 'reps', sided: !!sided, physio: PHYSIO_IDS.includes(id), gentle: GENTLE.includes(id) }]));
 
 // COUNTERBALANCE: work this part, and you owe it this physio move (amount, on each side when the move has sides)
 export const PHYSIO = {
-  neck: ['upback', 20], shoulder: ['crossarm', 40], chest: ['upback', 20], arm: ['crossback', 40], forearm: ['wriststr', 30],
+  neck: ['upback', 20], shoulder: ['crossarm', 40], chest: ['upback', 20], bicep: ['crossback', 40], tricep: ['tristr', 30], forearm: ['wriststr', 30],
   core: ['backarm', 10], back: ['crossarm', 40], lowback: ['lbstretch', 30], glute: ['lbstretch', 30], thigh: ['thighstr', 30], ham: ['hamstr', 30], calf: ['calfstr', 30],
   elbow: ['turns', 10], wrist: ['wriststr', 30], knee: ['kneelift', 10], ankle: ['onefoot', 30],
 };
@@ -147,6 +148,7 @@ export const HOW = {
   crossback: 'Take one arm behind your back. Hold its wrist with your other hand. Ease it across until you feel a stretch.',
   backarm: 'Lie on your front, one arm forward and one by your side. Lift your chest and arms just off the floor. Swap your arms over slowly and keep them straight.',
   lbstretch: 'Lie on your back, knees bent. Pull your knees to your chest and let your lower back round. Hold and keep breathing.',
+  tristr: 'Lift one arm and let that hand drop behind your head. Ease the elbow back with your other hand. Hold and keep breathing.',
   thighstr: 'Stand and hold on to something. Pull one heel towards your bottom. Keep your knees together and stand tall.',
   hamstr: 'Rest one heel on a low step, knee straight. Lean forward from your hips and keep your back flat. Hold when you feel it behind your thigh.',
   calfstr: 'Put your hands on a wall, one leg back. Keep the back heel down and that knee straight. Lean in until you feel the stretch.',

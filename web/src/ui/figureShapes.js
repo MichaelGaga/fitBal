@@ -1,7 +1,7 @@
 // The body drawing: half of it, mirrored on screen. Each shape is [part, outline].
 export const FRONT = [
   ["shoulder", "M83 66 Q67 63 60 77 Q56 88 58 99 Q68 95 74 85 Q77 74 83 66 Z"],
-  ["arm", "M58 103 Q53 114 52 127 Q52 137 57 141 Q65 139 68 128 Q71 112 72 93 Q66 100 58 103 Z"],
+  ["bicep", "M58 103 Q53 114 52 127 Q52 137 57 141 Q65 139 68 128 Q71 112 72 93 Q66 100 58 103 Z"],
   ["forearm", "M55 145 Q47 156 44 174 Q42 186 44 192 L52 193 Q60 178 65 160 Q67 150 66 143 Q61 147 55 145 Z"],
   ["chest", "M98.5 73 L98.5 103 Q88 110 79 104 Q74 97 76 88 Q79 76 87 71 Q93 69 98.5 73 Z"],
   ["core", "M87 113 Q93 110 98.5 109 L98.5 124 L86 125 Q86 118 87 113 Z"],
@@ -17,7 +17,7 @@ export const FRONT = [
 ];
 export const BACK = [
   ["shoulder", "M83 66 Q67 63 60 77 Q56 88 58 99 Q68 95 74 85 Q77 74 83 66 Z"],
-  ["arm", "M58 103 Q53 114 52 127 Q52 137 57 141 Q65 139 68 128 Q71 112 72 93 Q66 100 58 103 Z"],
+  ["tricep", "M58 103 Q53 114 52 127 Q52 137 57 141 Q65 139 68 128 Q71 112 72 93 Q66 100 58 103 Z"],
   ["forearm", "M55 145 Q47 156 44 174 Q42 186 44 192 L52 193 Q60 178 65 160 Q67 150 66 143 Q61 147 55 145 Z"],
   ["back", "M98.5 60 L98.5 112 Q92 98 87 86 Q82 74 86 67 Q92 66 94 58 Z"],
   ["back", "M78 88 Q83 82 85 89 Q91 105 98.5 118 L98.5 136 Q89 142 84 148 Q79 138 77 122 Q75 102 78 88 Z"],
@@ -39,4 +39,4 @@ export const JOINT_SHAPES = {
 };
 export const NECK = { front: "M90 46 Q100 55 110 46 L112 61 Q106 68 100 68 Q94 68 88 61 Z", back: "M90 47 Q100 53 110 47 L108 57 Q104 60 100 58 Q96 60 92 57 Z" };
 // Parts whose front and back are different muscles. Tapping one side of these does not light up the other.
-export const MUSCLE = { arm: { front: 'Biceps', back: 'Triceps' }, glute: { front: 'Hips', back: 'Glutes' }, calf: { front: 'Shins', back: 'Calves' } };
+export const MUSCLE = { glute: { front: 'Hips', back: 'Glutes' }, calf: { front: 'Shins', back: 'Calves' } };
