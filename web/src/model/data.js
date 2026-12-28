@@ -62,25 +62,54 @@ const RAW_EX = {
   crossarm: ['Cross arm hold',['shoulder'], 'pull','sec',1],
   crossback: ['Cross arm behind hold',['shoulder','arm'], 'pull','sec',1],
   neck: ['Neck up and down',['neck'], 'neck'],
-  lbstretch: ['Lower back stretch',['lowback'], 'hinge','sec']
+  lbstretch: ['Lower back stretch',['lowback','glute'], 'hinge','sec'],
+  thighstr: ['Front of thigh stretch',['leg'], 'legs','sec',1],
+  calfstr: ['Calf stretch',['calf'], 'calf','sec',1],
+  kneelift: ['Straight leg raise',['leg'], 'legs','reps',1],
+  onefoot: ['One leg balance',['calf'], 'calf','sec',1],
+  turns: ['Forearm turns',['forearm'], 'pull','reps',1],
+  wriststr: ['Wrist stretch',['forearm'], 'pull','sec',1]
 };
 // the joints each exercise loads, the main one first
 const LOADS = {
-  'elbow wrist': 'pushup dip bench curl kbpress pullup prone djab jabcross hooks upper', 'elbow': 'row lat', 'wrist': 'birddog plank scap', 'wrist elbow': 'handstand',
-  'knee ankle': 'squat deepsquat lunge run teep rside fside inlow outlow body head spinback spinheel', 'ankle knee': 'skip', 'ankle': 'calfraise', 'knee': 'copen',
+  'elbow wrist': 'pushup dip bench curl kbpress pullup prone djab jabcross hooks upper', 'elbow': 'row lat turns', 'wrist': 'birddog plank scap wriststr', 'wrist elbow': 'handstand',
+  'knee ankle': 'squat deepsquat lunge run teep rside fside inlow outlow body head spinback spinheel', 'ankle knee': 'skip', 'ankle': 'calfraise onefoot', 'knee': 'copen kneelift',
 };
 const JOINTS_OF = Object.fromEntries(Object.entries(LOADS).flatMap(([joints, ids]) => ids.split(' ').map((id) => [id, joints.split(' ')])));
-export const EX = Object.fromEntries(Object.entries(RAW_EX).map(([id, [name, parts, move, unit, sided]]) =>
-  [id, { id, name, parts, joints: JOINTS_OF[id] || [], move, unit: unit || 'reps', sided: !!sided }]));
 
 export const EX_GROUPS = [
   ['Strength', 'squat deepsquat lunge pushup pullup dip curl bench row lat revfly bridge legraise sideraise situp crunch calfraise blade kbpress prone'],
   ['Cardio', 'run skip'],
   ['Fight', 'djab jabcross hooks upper teep rside fside inlow outlow body head spinback spinheel'],
-  ['Physio and stretches', 'birddog copen hipext benthip backarm upback plank scap handstand waist crossarm crossback lbstretch neck'],
+  ['Physio and stretches', 'birddog copen hipext benthip backarm upback plank scap handstand waist crossarm crossback lbstretch neck thighstr calfstr kneelift onefoot turns wriststr'],
 ].map(([name, ids]) => ({ name, ids: ids.split(' ') }));
 
-// after this kind of movement, these exercises balance it
+// Physio never asks for more physio. The gentle ones do not load a part either, so doing them never turns it red.
+const PHYSIO_IDS = EX_GROUPS[3].ids, GENTLE = 'backarm upback waist crossarm crossback lbstretch thighstr calfstr kneelift onefoot turns wriststr'.split(' ');
+export const EX = Object.fromEntries(Object.entries(RAW_EX).map(([id, [name, parts, move, unit, sided]]) =>
+  [id, { id, name, parts, joints: JOINTS_OF[id] || [], move, unit: unit || 'reps', sided: !!sided, physio: PHYSIO_IDS.includes(id), gentle: GENTLE.includes(id) }]));
+
+// COUNTERBALANCE: work this part, and you owe it this physio move (amount, on each side when the move has sides)
+export const PHYSIO = {
+  neck: ['upback', 20], shoulder: ['crossarm', 40], chest: ['upback', 20], arm: ['crossback', 40], forearm: ['wriststr', 30],
+  core: ['backarm', 10], back: ['crossarm', 40], lowback: ['lbstretch', 30], glute: ['lbstretch', 30], leg: ['thighstr', 30], calf: ['calfstr', 30],
+  elbow: ['turns', 10], wrist: ['wriststr', 30], knee: ['kneelift', 10], ankle: ['onefoot', 30],
+};
+export const HOW = {
+  upback: 'Lie on your front, arms by your sides. Squeeze your shoulder blades back and down.',
+  crossarm: 'Bring one arm across your chest. Hold it there with your other hand.',
+  crossback: 'Take one arm behind your back. Hold its wrist and ease it across.',
+  backarm: 'Lie on your front, chest and arms just off the floor. Swap which arm reaches forward.',
+  lbstretch: 'Lie on your back. Pull your knees to your chest and let your lower back round.',
+  thighstr: 'Stand and hold on to something. Pull your heel towards your bottom.',
+  calfstr: 'Hands on a wall, one leg back. Keep that heel down and lean in.',
+  kneelift: 'Lie on your back, one knee bent. Lift the straight leg, then lower it slowly.',
+  onefoot: 'Stand tall on one leg, near a wall in case you wobble.',
+  turns: 'Elbow bent at your side. Turn your palm up, then down, slowly.',
+  wriststr: 'Arm out, palm down. Use your other hand to bend the wrist down gently.',
+};
+
+// after this kind of movement, these exercises even out the strength
 export const PAIR = {
   push: [['revfly','Opens the shoulders that pushing closes'],['row','Pulls to match the push']],
   pull: [['scap','Pushes to match the pull'],['plank','Holds the shoulders steady']],

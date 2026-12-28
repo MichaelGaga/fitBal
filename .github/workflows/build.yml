@@ -49,6 +49,8 @@ jobs:
         with: { persist-credentials: false }
       - uses: actions/download-artifact@v4
         with: { name: fitbal, path: build }
+      - name: Test the program on Windows
+        run: ./build/test/program-tests.exe "-test.v"
       - name: Install, open, update, close and uninstall
         run: ./tests/windows.ps1 -Work "$PWD/build" -Pictures "$PWD/pictures"
       - uses: actions/upload-artifact@v4

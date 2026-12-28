@@ -1,7 +1,7 @@
-// Checks the rules for joints. Usage (from web/, with this file copied in): node rules.mjs
+// Checks the rules for joints and counterbalance. Usage (from web/, with this file copied in): node rules.mjs
 import assert from 'node:assert/strict';
-import { BODY, EX, JOINTS, WORKOUTS } from './src/model/data.js';
-import { bodyColors, COLOR, HOUR, partStatus, totals, weekStats, workoutState } from './src/model/rules.js';
+import { BODY, EX, HOW, JOINTS, PHYSIO, WORKOUTS } from './src/model/data.js';
+import { areas, bodyColors, COLOR, HOUR, partStatus, physioFor, physioOwed, totals, weekStats, workoutState } from './src/model/rules.js';
 
 const now = Date.now(), set = (ex, hoursAgo, side = 'B') => ({ id: ex + hoursAgo + side, sid: 's', wk: '', ex, n: 10, side, eff: 6, kg: 0, at: now - hoursAgo * HOUR });
 const workout = (id) => WORKOUTS.find((w) => w.id === id), key = (logs, part) => partStatus(logs, part, now).key;
@@ -9,7 +9,7 @@ const workout = (id) => WORKOUTS.find((w) => w.id === id), key = (logs, part) =>
 assert.equal(BODY.length, 15);
 for (const j of JOINTS) assert.ok(Object.values(EX).some((e) => e.joints[0] === j.id), `${j.id} has an exercise of its own`);
 for (const e of Object.values(EX)) assert.ok(e.joints.every((j) => JOINTS.some((x) => x.id === j)), e.id);
-assert.equal(Object.values(EX).filter((e) => e.joints.length).length, 33);
+assert.equal(Object.values(EX).filter((e) => e.joints.length && !e.gentle).length, 33);
 
 const squat = [set('squat', 2)];
 assert.deepEqual(['knee', 'ankle', 'elbow', 'wrist'].map((p) => key(squat, p)), ['red', 'red', 'none', 'none']);
@@ -25,3 +25,35 @@ assert.deepEqual([workoutState(workout('strong'), calves, now).rank, workoutStat
 assert.equal(workoutState(workout('strong'), [set('calfraise', 30)], now).rank, 0);
 assert.match(workoutState(workout('strong'), squat, now).text, /^Wait: /); assert.equal(workoutState(workout('physio'), squat, now).rank, 0);
 console.log('ok   joints');
+
+// counterbalance: every part has a gentle physio move with a how-to, and no gentle move ever loads or owes anything
+for (const p of BODY) { const [ex, n] = PHYSIO[p.id]; assert.ok(EX[ex].gentle && EX[ex].physio && HOW[ex] && n > 0, p.id); }
+for (const e of Object.values(EX)) if (e.gentle) assert.ok(Object.values(bodyColors([set(e.id, 1)], now)).every((c) => c === COLOR.none), `${e.id} turned a part red`);
+for (const e of Object.values(EX)) if (e.physio) assert.deepEqual(physioOwed([set(e.id, 1)], now), [], `${e.id} asks for physio itself`);
+const owed = (...logs) => Object.fromEntries(physioOwed(logs, now).map((o) => [o.plan.x, o.plan.side + ' ' + o.parts.join(' ')]));
+assert.deepEqual(owed(), {});
+for (const e of Object.values(EX)) if (!e.physio) { // whatever you do, each part and joint it works is owed, and doing the list clears it
+  const list = physioOwed([set(e.id, 5)], now); assert.deepEqual(list.flatMap((o) => o.parts).sort(), [...e.parts, ...e.joints].sort(), e.id);
+  assert.deepEqual(physioOwed([set(e.id, 5), ...list.map((o) => set(o.plan.x, 1, o.plan.side))], now), [], e.id);
+}
+assert.deepEqual(owed(set('squat', 5)), { thighstr: 'B leg', lbstretch: 'B glute', kneelift: 'B knee', onefoot: 'B ankle' });
+assert.deepEqual(owed(set('lunge', 5, 'R')), { thighstr: 'R leg', lbstretch: 'B glute', kneelift: 'R knee', onefoot: 'R ankle' }); // only the side that worked
+assert.equal(owed(set('squat', 5), set('kneelift', 1, 'L')).kneelift, 'R knee'); // half done
+assert.equal(owed(set('squat', 5), set('kneelift', 9)).kneelift, 'B knee'); // physio before the work does not count
+assert.equal(owed(set('pushup', 5)).upback, 'B chest'); assert.equal(owed(set('row', 5)).crossarm, 'B back');
+assert.ok(owed(set('squat', 6.9 * 24)).kneelift); assert.deepEqual(owed(set('squat', 7.1 * 24)), {}); // dropped after a week
+assert.equal(physioFor([set('squat', 5)], 'knee', now).owed, true); assert.equal(physioFor([set('squat', 5), set('kneelift', 1)], 'knee', now).text, 'Last done 1 h ago');
+assert.equal(key([set('squat', 30), set('thighstr', 1)], 'leg'), 'amber'); // a stretch does not restart recovery
+console.log('ok   counterbalance');
+
+// areas: which get most of the work, and which are neglected
+const found = (...logs) => { const a = areas(logs, now); return [a.most.map((r) => r.part.id), a.neglected.map((r) => r.part.id)]; };
+assert.deepEqual(found(), [[], []]);
+assert.deepEqual(found(set('squat', 5))[0], ['glute', 'leg']); assert.deepEqual(found(set('squat', 5))[1], ['neck', 'shoulder', 'chest', 'arm', 'forearm', 'core', 'back', 'lowback', 'calf']);
+const even = Object.values(EX).filter((e) => ['neck', 'curl', 'bench', 'row', 'prone', 'situp', 'squat', 'calfraise'].includes(e.id)).map((e) => set(e.id, 5));
+assert.deepEqual(found(...even)[1], []); assert.ok(!found(...even)[0].includes('leg'));
+const lots = found(...even, ...Array.from({ length: 20 }, (_, i) => set('squat', 6 + i))); assert.deepEqual(lots[0], ['glute', 'leg']); assert.ok(lots[1].includes('neck'));
+const old = [...even.filter((s) => s.ex !== 'situp'), { ...set('situp', 24 * 9), n: 90 }], core = areas(old, now).neglected.find((r) => r.part.id === 'core');
+assert.equal(core.text, 'Not worked for 9 days'); assert.ok(!found(...old)[0].includes('core')); // a lot of work long ago is still neglected now
+assert.equal(areas([...even, set('thighstr', 1)], now).most.length, areas(even, now).most.length); // stretches are not work
+console.log('ok   areas');

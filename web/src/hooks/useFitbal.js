@@ -1,7 +1,7 @@
 // CONTROLLER: takes a tap from a screen, changes the data, and hands the screens what to show.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { EX, STARTER_PROGRAMS, WORKOUT } from '../model/data.js';
-import { startAmount } from '../model/rules.js';
+import { planOf, startAmount } from '../model/rules.js';
 import { applyChange, call, newId, saved, tidy } from '../model/store.js';
 
 export function useFitbal() {
@@ -81,17 +81,20 @@ export function useFitbal() {
 
   // ---------- logging
   const pose = (e) => ({ ex: e.x, n: e.n, side: EX[e.x].sided ? e.side : 'B' });
-  const startWorkout = (id) => { const e = WORKOUT[id].ex[0]; setSession({ sid: newId(), wk: id, at: 0, done: 0, kg: 0, eff: 6, sets: [], ...pose(e) }); go('log'); };
+  const startPlan = (list, more) => { setSession({ sid: newId(), wk: '', at: 0, done: 0, kg: 0, eff: 6, sets: [], ...pose(list[0]), ...more }); go('log'); };
+  const startWorkout = (id) => startPlan(WORKOUT[id].ex, { wk: id });
+  const startPhysio = (list) => startPlan(list, { plan: list, eff: 3 });
   const startSet = (ex, side) => { setSession({ sid: newId(), wk: '', at: 0, done: 0, kg: 0, eff: 6, sets: [], ex, n: startAmount(ex), side: side || 'B' }); go('log'); };
   const adjust = (more) => setSession({ ...session, ...more });
   const chooseExercise = (ex) => adjust({ ex, n: startAmount(ex), side: 'B', kg: 0 });
-  const jump = (step) => { const list = WORKOUT[session.wk].ex, at = Math.max(0, Math.min(list.length - 1, session.at + step)); adjust({ at, done: 0, kg: 0, ...pose(list[at]) }); };
+  const jump = (step) => { const list = planOf(session), at = Math.max(0, Math.min(list.length - 1, session.at + step)); adjust({ at, done: 0, kg: 0, ...pose(list[at]) }); };
   const saveSet = () => {
     const s = session, set = { id: newId(), sid: s.sid, wk: s.wk, ex: s.ex, n: s.n, side: s.side, eff: s.eff, kg: s.kg, at: Date.now() };
     change({ t: 'set.add', set });
     let next = { ...s, sets: [...s.sets, set] };
-    if (s.wk) {
-      const list = WORKOUT[s.wk].ex, plan = list[s.at];
+    const list = planOf(s);
+    if (list) {
+      const plan = list[s.at];
       if (plan.x === s.ex) next.done = s.done + 1; // an extra exercise does not count towards the plan
       if (next.done >= plan.sets) {
         if (s.at === list.length - 1) { setSession(next); go('balance'); return; }
@@ -116,7 +119,7 @@ export function useFitbal() {
   return {
     ready: !!me, meId, me, people, online, off, waitingCount: waiting.length, now, screen, go, swap, back, join, enter, leave, sync,
     logs: me ? me.logs : [], notes: me ? me.notes : [], programs, active: programs.find((p) => p.id === (me && me.active)) || programs[0], shared: server ? server.shared : [],
-    session, startWorkout, startSet, adjust, chooseExercise, jump, saveSet, removeSet, finish, endSession,
+    session, startWorkout, startPhysio, startSet, adjust, chooseExercise, jump, saveSet, removeSet, finish, endSession,
     deleteSession, restoreSession, addNote, deleteNote, saveProgram, deleteProgram, useProgram,
   };
 }

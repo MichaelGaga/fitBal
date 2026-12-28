@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { clearText, COLOR, count, insights, lastFourWeeks, dayText, weekStats, whenText } from '../model/rules.js';
+import { areas, clearText, COLOR, count, insights, lastFourWeeks, dayText, weekStats, whenText } from '../model/rules.js';
 import { Bar, Button, Card, Dot, Header, IconButton, Tabs } from '../ui/parts.jsx';
 
 export function Statistics({ fit }) {
@@ -32,8 +32,14 @@ function Gains({ logs, now, week }) {
 function Insights({ fit, show }) {
   const list = insights(fit.logs, fit.now);
   if (!list.length) return <Card><h2>Nothing to compare yet</h2><p className="note">Log a few sets and this page tells you what is out of balance.</p><Button icon="plus" onClick={() => fit.startSet('pushup')}>Log a set</Button></Card>;
-  const act = (i) => () => (i.log ? fit.startSet(...i.log) : i.part ? fit.go('part', { id: i.part, tab: 'workouts' }) : show(i.tab));
-  return list.map((i) => <Card key={i.title}><div className="row"><Dot color={i.color} /><h2>{i.title}</h2></div><p className="note">{i.body}</p><Button look="line" onClick={act(i)}>{i.button}</Button></Card>);
+  const act = (i) => () => (i.log ? fit.startSet(...i.log) : show(i.tab));
+  const { most, neglected } = areas(fit.logs, fit.now), rows = (title, items, color, none) => <Card className="list"><h2>{title}</h2>{items.length ? items.map((r) => <div className="item" key={r.part.id}><Dot color={color} /><div className="grow"><p className="bold">{r.part.name}</p><p className="small">{r.text}</p></div><Button look="line" className="tight" aria-label={`${color === COLOR.red ? 'Stats' : 'Workouts'} for ${r.part.name.toLowerCase()}`} onClick={() => fit.go('part', { id: r.part.id, tab: color === COLOR.red ? 'stats' : 'workouts' })}>{color === COLOR.red ? 'Stats' : 'Workouts'}</Button></div>) : <p className="note item">{none}</p>}</Card>;
+  return <>
+    {rows('Working most', most, COLOR.red, 'No area is far ahead of the rest.')}
+    {rows('Neglected', neglected, COLOR.amber, 'Every area got its share.')}
+    <p className="small center">Areas are compared over the last 28 days.</p>
+    {list.map((i) => <Card key={i.title}><div className="row"><Dot color={i.color} /><h2>{i.title}</h2></div><p className="note">{i.body}</p><Button look="line" onClick={act(i)}>{i.button}</Button></Card>)}
+  </>;
 }
 
 function Notes({ fit }) {

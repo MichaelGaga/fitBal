@@ -176,7 +176,13 @@ func writeSafely(path string, raw []byte) error {
 	if err != nil {
 		return err
 	}
-	return os.Rename(tmp, path)
+	// Windows says no while another program, such as a virus scanner or a backup, has the file open. That is over in a moment.
+	for try := 0; ; try++ {
+		if err = os.Rename(tmp, path); err == nil || try == 40 {
+			return err
+		}
+		time.Sleep(50 * time.Millisecond)
+	}
 }
 
 func clip(t string, max int) string {

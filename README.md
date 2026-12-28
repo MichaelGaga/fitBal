@@ -3,8 +3,10 @@
 A workout app that balances your body. It runs on your Windows PC, and any phone on the same Wi-Fi opens it by link or QR code.
 
 - **Body map**: green is ready to train, amber is light work only, red is still recovering. Muscles and joints (knees, ankles, elbows, wrists) are both on it.
-- **Workouts**: 14 ready-made ones, logged set by set, with one or two moves to balance each session.
+- **Counterbalance**: work a part or a joint and you owe its physio move, on the side that did the work. It stays on Home until you do it, or for a week. The pairs are `PHYSIO` in `web/src/model/data.js`.
+- **Workouts**: 14 ready-made ones, logged set by set, with one or two strength moves to even out each session.
 - **Programs**: pick one, make your own, let your stats decide, or use one that someone else on your Wi-Fi shared.
+- **Your areas**: which muscles get most of your work and which are neglected, over the last 28 days.
 - **Statistics**: gain is the work you put in, tax is the recovery you still owe. Tax drops to zero after 72 hours.
 
 **[Download FitBal-Setup.exe](https://github.com/MichaelGaga/fitBal/releases/tag/latest)** from the Latest release.

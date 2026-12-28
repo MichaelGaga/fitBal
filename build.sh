@@ -22,6 +22,7 @@ if [ "$2" = test ]; then
   windows 0.0.1 "$work/test/old-live" ""         # an old copy that asks the real GitHub
   windows "$ver" "$work/test/same" "$standin"
   go build -ldflags "$standin" -o "$work/test/fitbal" .   # this version for this computer
+  GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go test -c -o "$work/test/program-tests.exe" .
   for page in main host; do (cd "$work/web" && ENTRY=$page npx vite build -c test.config.js --logLevel warn); done
   rm -rf "$work/test/pages"; cp -r "$work/web/test-pages" "$work/test/pages"
 fi

@@ -4,14 +4,15 @@ import { Home } from './screens/Home.jsx';
 import { Body, BodyPart } from './screens/Body.jsx';
 import { Workouts, Workout } from './screens/Workouts.jsx';
 import { Log, Balance } from './screens/Log.jsx';
+import { Counterbalance } from './screens/Counterbalance.jsx';
 import { Programs, EditProgram } from './screens/Programs.jsx';
 import { Statistics } from './screens/Statistics.jsx';
 import { History } from './screens/History.jsx';
 import { Join } from './screens/Join.jsx';
 
-const SCREENS = { home: Home, body: Body, part: BodyPart, workouts: Workouts, workout: Workout, log: Log, balance: Balance, programs: Programs, edit: EditProgram, stats: Statistics, history: History };
+const SCREENS = { home: Home, body: Body, part: BodyPart, workouts: Workouts, workout: Workout, log: Log, balance: Balance, counter: Counterbalance, programs: Programs, edit: EditProgram, stats: Statistics, history: History };
 const TABS = [['home', 'Home'], ['body', 'Body'], ['workouts', 'Workouts'], ['programs', 'Programs'], ['stats', 'Statistics']];
-const TAB_OF = { part: 'body', workout: 'workouts', edit: 'programs', log: 'home', balance: 'home', history: 'home' };
+const TAB_OF = { part: 'body', workout: 'workouts', edit: 'programs', log: 'home', balance: 'home', counter: 'home', history: 'home' };
 
 export function App() {
   const fit = useFitbal();

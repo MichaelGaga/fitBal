@@ -1,5 +1,5 @@
 // MODEL: every rule in FitBal. Plain functions, no screens in here.
-import { BODY, EX, JOINTS, LOWER, PAIR, PART, PARTS, UPPER, WORKOUT, WORKOUTS } from './data.js';
+import { BODY, EX, JOINTS, LOWER, PAIR, PART, PARTS, PHYSIO, UPPER, WORKOUT, WORKOUTS } from './data.js';
 
 export const HOUR = 3600e3;
 export const DAY = 24 * HOUR;
@@ -52,7 +52,8 @@ export const gainOf = (set) => {
 };
 // Tax: the part of that gain you have not recovered from yet. Gone after 72 hours.
 const owed = (at, now) => Math.min(1, Math.max(0, 1 - (now - at) / (72 * HOUR)));
-const hits = (set, part, side) => (EX[set.ex].parts.includes(part) || EX[set.ex].joints.includes(part)) && (!side || set.side === 'B' || set.side === side);
+const onSide = (set, side) => !side || set.side === 'B' || set.side === side;
+const hits = (set, part, side) => !EX[set.ex].gentle && (EX[set.ex].parts.includes(part) || EX[set.ex].joints.includes(part)) && onSide(set, side);
 
 export function lastWorked(logs, part, side) {
   let last = 0;
@@ -121,7 +122,41 @@ export function workoutState(w, logs, now) {
 }
 export const rankedWorkouts = (logs, now, keep = () => true) =>
   WORKOUTS.filter(keep).map((w) => ({ w, state: workoutState(w, logs, now) })).sort((a, b) => a.state.rank - b.state.rank);
+// the exercises a session runs through, if it has a list, and what to call it
+export const planOf = (s) => s.plan || (WORKOUT[s.wk] ? WORKOUT[s.wk].ex : null);
+export const sessionName = (s) => (s.plan ? 'Counterbalance' : WORKOUT[s.wk] ? WORKOUT[s.wk].name : null);
 export const planText = (e) => `${e.sets > 1 ? e.sets + ' x ' : ''}${amountText(e.x, e.n)}${EX[e.x].sided && e.side === 'B' ? ' each' : sideText(e.side)}`;
+
+// ---------- counterbalance: every part you work owes its physio move until you do it
+export const physioPlan = (ex, n, side) => ({ x: ex, sets: 1, n, side: side || 'B' });
+const OWED_FOR = 7 * DAY; // after a week it is dropped, or an old workout would sit there for ever
+const partOwed = (logs, part, now) => { // the sides still owed, and since when
+  const [ex] = PHYSIO[part], sided = PART[part].sided, sides = [], work = logs.filter((s) => !EX[s.ex].physio && now - s.at <= OWED_FOR);
+  let since = 0;
+  for (const side of sided || EX[ex].sided ? ['L', 'R'] : [null]) {
+    const last = lastWorked(work, part, sided ? side : null);
+    if (last && !logs.some((s) => s.ex === ex && s.at >= last && onSide(s, EX[ex].sided ? side : null))) { sides.push(side); since = Math.max(since, last); }
+  }
+  return { sides, since };
+};
+// One line for each move, the part that needs it most first. A move that covers several parts is only there once.
+export function physioOwed(logs, now) {
+  const moves = new Map();
+  for (const { id } of BODY) {
+    const { sides, since } = partOwed(logs, id, now), [ex, n] = PHYSIO[id];
+    if (!sides.length) continue;
+    const m = moves.get(ex) || { ex, n, parts: [], sides: new Set(), since: 0, tax: 0 };
+    m.parts.push(id); sides.forEach((s) => m.sides.add(s)); m.since = Math.max(m.since, since); m.tax = Math.max(m.tax, totals(logs, id, 7, now).tax);
+    moves.set(ex, m);
+  }
+  return [...moves.values()].sort((a, b) => b.tax - a.tax || b.since - a.since)
+    .map(({ ex, n, parts, sides, since }) => ({ parts, since, plan: physioPlan(ex, n, EX[ex].sided && sides.size === 1 ? [...sides][0] : 'B') }));
+}
+export function physioFor(logs, part, now) {
+  const [ex, n] = PHYSIO[part], { sides, since } = partOwed(logs, part, now), done = logs.reduce((t, s) => (s.ex === ex && s.at > t ? s.at : t), 0);
+  return { plan: physioPlan(ex, n, EX[ex].sided && PART[part].sided && sides.length === 1 ? sides[0] : 'B'), owed: !!sides.length, text: sides.length ? `Owed since ${dayText(since)}` : done ? `Last done ${agoText(done, now)}` : 'Nothing owed' };
+}
+export const partNames = (parts, most = parts.length) => names(parts.slice(0, most)) + (parts.length > most ? ` and ${parts.length - most} more` : '');
 
 // ---------- balance: one or two exercises that even out what was just done
 export function balanceIdeas(sets) {
@@ -182,18 +217,27 @@ export function lastFourWeeks(logs, now) {
     return { date: new Date(from).getDate(), at: from, level: !gain ? 0 : gain < 50 ? 1 : gain < 110 ? 2 : 3 };
   });
 }
+// Which areas get most of the work, and which are neglected: last 28 days, each muscle against the average one.
+// Most: at least one and a half times the average. Neglected: no work for over 7 days, or under a quarter of the average.
+export function areas(logs, now) {
+  if (!logs.length) return { most: [], neglected: [] };
+  const rows = PARTS.map((part) => ({ part, last: lastWorked(logs, part.id), gain: totals(logs, part.id, 28, now).gain })), all = rows.reduce((t, r) => t + r.gain, 0), average = all / rows.length;
+  const share = (r) => { const n = Math.round(r.gain / all * 100); return n ? `${n}%` : 'Under 1%'; }, idle = (r) => now - r.last > 7 * DAY, few = (r) => idle(r) || r.gain < average / 4;
+  return {
+    most: rows.filter((r) => !few(r) && r.gain >= average * 1.5).sort((a, b) => b.gain - a.gain).slice(0, 3).map((r) => ({ ...r, text: `${share(r)} of your work, ${(r.gain / average).toFixed(1)} times the average area` })),
+    neglected: rows.filter(few).sort((a, b) => a.last - b.last).map((r) => ({ ...r, text: !r.last ? 'Not worked yet' : idle(r) ? `Not worked for ${Math.round((midnight(now) - midnight(r.last)) / DAY)} days` : `${share(r)} of your work` })),
+  };
+}
 export function insights(logs, now) {
   const recent = (days) => logs.filter((s) => now - s.at <= days * DAY);
   const out = [], week = recent(7), month = recent(28);
   if (!logs.length) return out;
-  const side = (k) => week.filter((s) => EX[s.ex].sided && EX[s.ex].unit === 'reps' && LOWER.includes(EX[s.ex].parts[0]) && (s.side === k || s.side === 'B')).reduce((t, s) => t + s.n, 0);
+  const side = (k) => week.filter((s) => !EX[s.ex].gentle && EX[s.ex].sided && EX[s.ex].unit === 'reps' && LOWER.includes(EX[s.ex].parts[0]) && (s.side === k || s.side === 'B')).reduce((t, s) => t + s.n, 0);
   const L = side('L'), R = side('R');
   if (Math.abs(L - R) > Math.max(L, R) * 0.15) out.push({ color: COLOR.amber, title: `${R > L ? 'Right' : 'Left'} leg is doing more`, body: `One side at a time, last 7 days: right ${R} reps, left ${L} reps.`, button: `Log ${R > L ? 'left' : 'right'} lunges`, log: ['lunge', R > L ? 'L' : 'R'] });
   const move = (m) => month.filter((s) => EX[s.ex].move === m && EX[s.ex].unit === 'reps').reduce((t, s) => t + s.n, 0);
   const push = move('push'), pull = move('pull');
   if (Math.abs(push - pull) > Math.max(push, pull) * 0.15) out.push({ color: COLOR.amber, title: pull > push ? 'More pulling than pushing' : 'More pushing than pulling', body: `Last 28 days: pull ${pull} reps, push ${push} reps.`, button: pull > push ? 'Log push ups' : 'Log rows', log: [pull > push ? 'pushup' : 'row', 'B'] });
-  const idle = PARTS.filter((p) => !month.some((s) => hits(s, p.id)));
-  if (idle.length) out.push({ color: COLOR.none, title: idle.length > 3 ? `${idle.length} parts have no work yet` : `No work yet: ${names(idle.map((p) => p.id))}`, body: 'Nothing logged in the last 28 days.', button: `See ${idle[0].name.toLowerCase()} workouts`, part: idle[0].id });
   const { share, gain } = weekStats(logs, now);
   if (gain) out.push({ color: share > 60 ? COLOR.red : COLOR.green, title: share > 60 ? 'Tax is high this week' : 'Tax is under control', body: `You still owe ${share}% of what you gained in 7 days.`, button: 'See taxes', tab: 'taxes' });
   return out;
@@ -214,7 +258,7 @@ export function sessions(logs) {
     }
     return {
       sid, sets, at: sets[sets.length - 1].at,
-      name: WORKOUT[sets[0].wk] ? WORKOUT[sets[0].wk].name : lines.length > 1 ? 'Single sets' : EX[sets[0].ex].name,
+      name: WORKOUT[sets[0].wk] ? WORKOUT[sets[0].wk].name : lines.length > 1 ? (sets.every((s) => EX[s.ex].physio) ? 'Counterbalance' : 'Single sets') : EX[sets[0].ex].name,
       effort: Math.round(sets.reduce((t, s) => t + s.eff, 0) / sets.length),
       parts: [...new Set(sets.flatMap((s) => EX[s.ex].parts))],
       lines: lines.map((l) => `${l.label}: ${squash(l.items)}`),
