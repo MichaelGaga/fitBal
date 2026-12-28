@@ -50,21 +50,22 @@ FunctionEnd
 ; A program that is running cannot be replaced or removed, so ask for it to be closed first.
 !macro WAIT_CLOSED un
 Function ${un}WaitClosed
-  StrCpy $1 0
+  StrCpy $1 180            ; tries, half a second apart
   StrCmp $Update 1 again   ; FitBal is closing by itself
   IfFileExists "$INSTDIR\FitBal.exe" 0 done
   ExecWait '"$INSTDIR\FitBal.exe" -quit'
+  StrCpy $1 12             ; Windows can take a moment to let go of a program that has just ended
   again:
   IfFileExists "$INSTDIR\FitBal.exe" 0 done
   ClearErrors
   FileOpen $0 "$INSTDIR\FitBal.exe" a
   IfErrors 0 free
-  StrCmp $Update 1 0 ask
-  IntOp $1 $1 + 1
-  IntCmp $1 180 quit   ; about 90 seconds
+  IntOp $1 $1 - 1
+  IntCmp $1 0 late late
   Sleep 500
   Goto again
-  ask:
+  late:
+  StrCmp $Update 1 quit
   MessageBox MB_RETRYCANCEL|MB_ICONEXCLAMATION "FitBal is still on. Right-click its icon by the clock and pick Close FitBal, then press Retry." /SD IDCANCEL IDRETRY again
   quit:
   SetErrorLevel 2

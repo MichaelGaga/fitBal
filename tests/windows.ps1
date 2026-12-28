@@ -125,9 +125,12 @@ $rule = netsh advfirewall firewall show rule name=FitBal verbose | Out-String
 Need ($rule -match "LocalSubnet" -and $rule -match "Allow" -and $rule -match [regex]::Escape($exe)) "Let phones in adds a rule for this network only"
 netsh advfirewall firewall delete rule name=FitBal | Out-Null
 
-# ---- uninstall, while it is on
-Start-Process $exe
-Until "on again" 30 { (Info).version -eq $ver }
+# ---- setup and uninstall at the moment it opens, again and again, since that is when closing it is hardest
+for ($n = 1; $n -le 6; $n++) {
+  Start-Process $exe
+  Until "on again, round $n" 30 { (Info).version -eq $ver }
+  if ($n -lt 6) { Need ((Setup "$Work\FitBal-Setup.exe") -eq 0 -and (Running).Count -eq 0) "setup replaces it" }
+}
 $null = Setup "$dir\Uninstall.exe"
 Until "uninstalls" 30 { -not (Test-Path $exe) -and -not (Test-Path $key) -and -not (Test-Path $icons[1]) }
 Need (Test-Path $data) "workouts are kept after uninstalling"
