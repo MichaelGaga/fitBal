@@ -3,7 +3,7 @@ import { COLOR, colorsFor } from '../model/rules.js';
 import { Figure } from '../ui/Figure.jsx';
 import { Button, Mark } from '../ui/parts.jsx';
 
-const SHOW = colorsFor((p) => ({ thigh: COLOR.red, ham: COLOR.red, glute: COLOR.red, core: COLOR.red, shoulder: COLOR.amber, bicep: COLOR.amber, tricep: COLOR.amber, calf: COLOR.amber, neck: COLOR.none }[p] || COLOR.green));
+const SHOW = colorsFor((p) => ({ thigh: COLOR.red, ham: COLOR.red, hip: COLOR.red, glute: COLOR.red, core: COLOR.red, shoulder: COLOR.amber, bicep: COLOR.amber, tricep: COLOR.amber, shin: COLOR.amber, calf: COLOR.amber, neck: COLOR.none }[p] || COLOR.green));
 
 export function Join({ fit }) {
   const [name, setName] = useState(''), [oops, setOops] = useState(''), [busy, setBusy] = useState(false);

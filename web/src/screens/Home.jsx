@@ -12,7 +12,7 @@ export function Home({ fit }) {
     <header className="top"><div className="grow"><h1><Mark /></h1><p>{longDay(now)}</p></div><Button look="ondark" className="tight who" icon="person" title="Switch person" onClick={fit.leave}>{fit.me.name}</Button></header>
     <main>
       <div className="homeTop">
-        <Card><Figure width={100} colors={bodyColors(logs, now)} onPick={(id) => fit.go('body', { part: id, view: 'front' })} /></Card>
+        <Card><Figure width={100} colors={bodyColors(logs, now)} onPick={(id) => fit.go('body', { part: id })} /></Card>
         <div className="col">
           <Card className="counts"><h2>Body today</h2>{counts.map(([name, key]) => <div className="row" key={key}><Dot color={COLOR[key]} size={11} /><span className="grow">{name}</span><strong>{many(key)}</strong></div>)}</Card>
           <Button look="dark" icon="body" onClick={() => fit.go('body')}>Body map</Button>

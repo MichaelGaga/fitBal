@@ -2,6 +2,4 @@
 
 Open it, then scan the code with any phone on the same Wi-Fi. Workouts are kept on your PC, in `%APPDATA%\FitBal`.
 
-New in 0.8.0: **Arms is now Biceps and Triceps**, each with its own colour, stats, workouts and physio. Curls, rows, pull ups, hooks and uppercuts load the biceps. Push ups, dips, presses and straight punches load the triceps. Workouts you already logged are counted the new way too.
-
-Since 0.7.0: Legs is Thighs and Hamstrings.
+New in 0.9.0: **every muscle on the body map is tracked on its own**. Hips and Glutes, Shins and Calves, Traps and Lats now each have their own colour, stats and physio, like Biceps and Triceps, Thighs and Hamstrings. Toe raises are new, because nothing trained the shins. Workouts you already logged are counted the new way too.
