@@ -1,0 +1,50 @@
+import { useState } from 'react';
+import { EX, PART, PARTS } from '../model/data.js';
+import { bodyColors, COLOR, dailyGain, lastWorked, partStatus, rankedWorkouts, readyText, recovered, totals, whenText } from '../model/rules.js';
+import { Figure } from '../ui/Figure.jsx';
+import { WorkoutRow } from './Workouts.jsx';
+import { Bar, Button, Card, Dot, Header, Pill, Tabs } from '../ui/parts.jsx';
+
+const lastText = (logs, id) => { const t = lastWorked(logs, id); return t ? `Last worked ${whenText(t)}` : 'Nothing logged yet'; };
+
+export function Body({ fit }) {
+  const { logs, now } = fit, id = fit.screen.part || 'chest', status = partStatus(logs, id, now), colors = bodyColors(logs, now);
+  const pick = (part) => fit.swap({ part });
+  return (<>
+    <Header title="Body map" sub="Tap a part to see its stats and workouts" />
+    <main>
+      <Card>
+        <div className="figures">{['front', 'back'].map((view) => <div key={view} className="col center" style={{ gap: 4 }}><Figure view={view} width={112} colors={colors} onPick={pick} picked={id} /><p className="small">{view === 'front' ? 'Front' : 'Back'}</p></div>)}</div>
+        <div className="legend">{[['Ready', 'green'], ['Light', 'amber'], ['Recover', 'red'], ['Not worked', 'none']].map(([n, k]) => <span key={k}><Dot color={COLOR[k]} size={10} />{n}</span>)}</div>
+      </Card>
+      <div className="wrap">{PARTS.map((p) => <Pill key={p.id} on={p.id === id} dot={partStatus(logs, p.id, now).color} onClick={() => pick(p.id)}>{p.name}</Pill>)}</div>
+      <Card>
+        <div className="row"><Dot color={status.color} size={14} /><h2 className="grow big">{PART[id].name}</h2><span className="bold note ink">{status.label}</span></div>
+        <p className="small">{lastText(logs, id)}. {readyText(logs, id, now)}</p>
+        <div className="row"><Button look="dark" icon="stats" className="grow" onClick={() => fit.go('part', { id, tab: 'stats' })}>See stats</Button><Button look="line" icon="workouts" className="grow" onClick={() => fit.go('part', { id, tab: 'workouts' })}>See workouts</Button></div>
+      </Card>
+    </main>
+  </>);
+}
+
+export function BodyPart({ fit }) {
+  const { logs, now } = fit, { id, tab = 'stats' } = fit.screen, part = PART[id], status = partStatus(logs, id, now), week = totals(logs, id, 7, now);
+  const days = dailyGain(logs, id, now), top = Math.max(1, ...days.map((d) => d.gain));
+  const starter = (Object.values(EX).find((e) => e.parts[0] === id) || Object.values(EX).find((e) => e.parts.includes(id))).id;
+  return (<>
+    <Header title={part.name} sub={lastText(logs, id)} onBack={fit.back} />
+    <main>
+      <Tabs items={[['stats', 'Stats'], ['workouts', 'Workouts']]} value={tab} onPick={(t) => fit.swap({ tab: t })} />
+      {tab === 'stats' ? <>
+        <Card>
+          <div className="row"><h2 className="grow">Recovered</h2><Dot color={status.color} /><span className="bold note ink">{status.label}</span></div>
+          {(part.sided ? ['L', 'R'] : [null]).map((side) => { const r = recovered(logs, id, side, now); return <div className="row" key={side}><span className="note" style={{ width: 48 }}>{side === 'L' ? 'Left' : side === 'R' ? 'Right' : 'Ready'}</span><Bar value={r.pct || 0} color={r.pct == null ? '#EDF1F4' : r.color} height={14} /><strong style={{ minWidth: 52, textAlign: 'right' }}>{r.pct == null ? 'None' : r.pct + '%'}</strong></div>; })}
+          <p className="small">{readyText(logs, id, now)}</p>
+        </Card>
+        <div className="nums"><div><b>{week.gain}</b><span>Gain, 7 days</span></div><div><b>{week.tax}</b><span>Tax still owed</span></div><div><b>{week.sets}</b><span>Sets, 7 days</span></div></div>
+        <Card><h2>Work each day</h2><div className="chart">{days.map((d, i) => <div key={i}><b>{d.gain || ''}</b><i style={{ height: Math.max(3, Math.round(d.gain / top * 84)), background: d.gain ? COLOR.green : '#E3E8EC' }} /><span>{d.day}</span></div>)}</div></Card>
+      </> : <Card className="list"><h2>Workouts that hit it</h2>{rankedWorkouts(logs, now, (w) => w.parts.includes(id)).map((r) => <WorkoutRow key={r.w.id} fit={fit} {...r} />)}</Card>}
+      <Button icon="plus" onClick={() => fit.startSet(starter)}>Log a set for {part.name.toLowerCase()}</Button>
+    </main>
+  </>);
+}

@@ -1,0 +1,132 @@
+name: Build, test and release
+
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.ref }}
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: web/package-lock.json }
+      - uses: actions/setup-go@v5
+        with: { go-version: stable, cache-dependency-path: server/go.sum }
+      - name: Get the installer maker and the icon tool
+        run: |
+          sudo apt-get update -q && sudo apt-get install -yq nsis
+          go install github.com/tc-hib/go-winres@v0.3.3
+      - name: Build
+        run: PATH="$PATH:$(go env GOPATH)/bin" ./build.sh "$PWD/.build" test
+      - name: Test the program
+        run: cd .build/server && go vet ./... && go test ./...
+      - name: Test the whole app
+        run: cp tests/*.mjs .build/web/ && cd .build/web && node full-run.mjs ../test/fitbal ../test/pages/main/main.js ../test/pages/host/host.js
+      - uses: actions/upload-artifact@v4
+        with:
+          name: fitbal
+          include-hidden-files: true
+          path: |
+            .build/FitBal.exe
+            .build/FitBal-Setup.exe
+            .build/test
+
+  windows:
+    needs: build
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - uses: actions/download-artifact@v4
+        with: { name: fitbal, path: build }
+      - name: Install, open, update, close and uninstall
+        run: ./tests/windows.ps1 -Work "$PWD/build" -Pictures "$PWD/pictures"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: windows-pictures, path: pictures, if-no-files-found: ignore }
+
+  screens:
+    needs: build
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - uses: actions/download-artifact@v4
+        with: { name: fitbal, path: build }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: web/package-lock.json }
+      - name: Get the test tools
+        run: cd web; npm ci --no-audit --no-fund; Copy-Item ../tests/*.mjs .
+      - name: Test the whole app
+        run: cd web; node full-run.mjs ../build/test/same/FitBal.exe ../build/test/pages/main/main.js ../build/test/pages/host/host.js
+      - name: Tap through every screen in Edge
+        if: ${{ !cancelled() }}
+        run: |
+          $data = Join-Path $env:RUNNER_TEMP "edge-data"
+          $p = Start-Process "build/FitBal.exe" -ArgumentList "-no-window", "-data", $data, "-port", "5700" -PassThru
+          Start-Sleep 3
+          cd web; node edge.mjs http://127.0.0.1:5700/ ../pictures; $code = $LASTEXITCODE
+          Stop-Process $p.Id; exit $code
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: screen-pictures, path: pictures, if-no-files-found: ignore }
+
+  release:
+    needs: [windows, screens]
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    outputs:
+      released: ${{ steps.publish.outputs.released }}
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - uses: actions/download-artifact@v4
+        with: { name: fitbal, path: build }
+      - name: Put a new version on Latest
+        id: publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          ver="$(tr -d '[:space:]' < server/version.txt)"; title="FitBal $ver - built $(TZ=Australia/Brisbane date +%d-%b-%Y)"
+          now="$(gh release view latest --json name --jq .name 2>/dev/null || true)"
+          case "$now" in "FitBal $ver "*) echo "FitBal $ver is already out. Change server/version.txt to release."; exit 0;; esac
+          if [ -z "$now" ]; then
+            gh release create latest build/FitBal-Setup.exe --target "$GITHUB_SHA" --title "$title" --notes-file release-notes.md
+          else # the file first and the title last, so no copy is ever offered a version that is not there yet
+            gh release upload latest build/FitBal-Setup.exe --clobber
+            gh api -X PATCH "repos/$GH_REPO/git/refs/tags/latest" -f sha="$GITHUB_SHA" -F force=true >/dev/null
+            gh release edit latest --title "$title" --notes-file release-notes.md
+          fi
+          echo "released=yes" >> "$GITHUB_OUTPUT"
+
+  # An old copy, on a real Windows PC, updates itself from the release that was just made.
+  live-update:
+    needs: release
+    if: needs.release.outputs.released == 'yes'
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - uses: actions/download-artifact@v4
+        with: { name: fitbal, path: build }
+      - name: Update an old copy from GitHub
+        run: ./tests/windows.ps1 -Work "$PWD/build" -Pictures "$PWD/pictures" -Live
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: live-pictures, path: pictures, if-no-files-found: ignore }
