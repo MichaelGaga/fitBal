@@ -27,6 +27,7 @@ const faults = (page) => page.evaluate(() => {
     if (e.tagName === 'BUTTON' && (e.scrollWidth > e.clientWidth + 2 || e.scrollHeight > e.clientHeight + 2)) said.push(`"${name(e)}" does not fit its button`);
     if (e.tagName === 'BUTTON' && b.height < 40) said.push(`"${name(e)}" is only ${Math.round(b.height)} high`);
   }
+  for (const e of document.querySelectorAll('p')) if (e.offsetParent && e.scrollWidth > e.clientWidth + 2) said.push(`"${name(e)}" is squeezed`);
   const boxes = seen.filter((e) => e.matches('button, input, select, textarea')).map((e) => [e, e.getBoundingClientRect()]);
   boxes.forEach(([e, a], i) => boxes.slice(i + 1).forEach(([f, b]) => { if (!e.contains(f) && !f.contains(e) && Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 1) said.push(`"${name(e)}" and "${name(f)}" overlap`); }));
   return [...new Set(said)];

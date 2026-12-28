@@ -1,6 +1,7 @@
 .host { min-height: 100vh; display: flex; flex-direction: column; background: var(--ground); }
 .host.off { background: var(--ink); color: #fff; align-items: center; justify-content: center; gap: 18px; text-align: center; padding: 24px; } .host.off h1 { font-size: 26px; }
 .hostTop { background: var(--ink); color: #fff; padding: 18px 28px; display: flex; align-items: center; flex-wrap: wrap; gap: 12px 20px; font-size: 15px; }
+.hostTop p { min-width: 290px; }
 .hostMain { flex: none; padding: 24px 28px 8px; display: flex; flex-direction: row; gap: 20px; align-items: flex-start; }
 .scan { flex: none; width: 420px; align-items: center; padding: 24px; gap: 14px; } .scan h1 { font-size: 24px; line-height: 1.2; } .scan img { width: 264px; height: 264px; image-rendering: pixelated; } .fix { flex-wrap: wrap; } .fix .grow { min-width: 220px; }
 .link { font-size: 21px; font-weight: 700; user-select: all; overflow-wrap: anywhere; text-align: center; } .two { width: 100%; } .two .btn { flex: 1; padding: 8px 10px; } .pick { width: 100%; } .pick select.field { font-size: 14px; font-weight: 500; margin-top: 4px; }

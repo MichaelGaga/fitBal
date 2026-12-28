@@ -53,7 +53,7 @@ function Host() {
   return (
     <div className="host">
       <header className="hostTop"><Mark /><p className="row grow"><Dot color={on ? '#00C896' : '#FFB800'} />{on ? 'On. Phones on your Wi-Fi can open it.' : info.link ? 'Phone sharing is off.' : 'This PC is not on a network yet.'}</p>
-        {info.link && <Button look="ondark" onClick={() => act('/api/host/share', { on: !info.sharing })}>{info.sharing ? 'Turn sharing off' : 'Turn sharing on'}</Button>}<Button look="ondark" onClick={quit}>Close FitBal</Button></header>
+        {info.link && <Button look="ondark" onClick={() => act('/api/host/share', { on: !info.sharing })}>{info.sharing ? 'Turn sharing off' : 'Turn sharing on'}</Button>}<Button look="ondark" icon="update" onClick={() => act('/api/host/update', { do: 'check' })}>Check for updates</Button><Button look="ondark" onClick={quit}>Close FitBal</Button></header>
       <UpdateBar u={info.update} version={info.version} act={act} />
       {oops && <p className="strip" role="alert">{oops}</p>}
       <main className="hostMain">
@@ -86,7 +86,7 @@ function Host() {
           </Card>
         </div>
       </main>
-      <footer className="small"><p className="grow">Closing this window stops FitBal. Workouts are saved in {info.folder}</p><span>Version {info.version}</span><Button look="line" className="tight" onClick={() => act('/api/host/update', { do: 'check' })}>Check for updates</Button></footer>
+      <footer className="small"><p className="grow">Closing this window stops FitBal. Workouts are saved in {info.folder}</p><span>Version {info.version}</span></footer>
     </div>
   );
 }
