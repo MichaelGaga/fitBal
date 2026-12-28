@@ -32,4 +32,9 @@ export const BACK = [
 // hand, knee and foot are drawn but not trained; the back view also needs an ankle
 export const PLAIN = ["M42 196 L51 197 Q54 204 51 212 Q47 220 42 217 Q37 208 42 196 Z", "M76 286 Q83 282 90 285 Q94 292 90 299 Q83 303 76 298 Q72 292 76 286 Z", "M76 382 L88 382 Q90 392 88 399 L71 400 Q68 395 73 390 Z"];
 export const ANKLE = "M78 346 Q83 350 89 347 L86 380 L78 380 Z";
+// joints sit on top of the drawing, the same on both views
+export const JOINT_SHAPES = {
+  elbow: "M51 143 Q52 136.5 60 136.5 Q68.5 137 68.5 143.5 Q67 150.5 59 150.5 Q51 150 51 143 Z", wrist: "M41.5 194 Q42.5 188.5 48 189 Q54 190 53.5 195 Q52 200 47 199.5 Q41.5 199 41.5 194 Z",
+  knee: "M76 286 Q83 282 90 285 Q94 292 90 299 Q83 303 76 298 Q72 292 76 286 Z", ankle: "M74.5 380 Q75.5 374 82 374 Q89.5 374.5 89.5 380.5 Q88.5 386.5 81.5 386.5 Q74.5 386 74.5 380 Z",
+};
 export const NECK = { front: "M90 46 Q100 55 110 46 L112 61 Q106 68 100 68 Q94 68 88 61 Z", back: "M90 47 Q100 53 110 47 L108 57 Q104 60 100 58 Q96 60 92 57 Z" };

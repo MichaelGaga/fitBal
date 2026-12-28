@@ -30,13 +30,13 @@ export function Workouts({ fit }) {
 export function Workout({ fit }) {
   const { logs, now } = fit, w = WORKOUT[fit.screen.id], state = workoutState(w, logs, now);
   const last = logs.reduce((t, s) => (s.wk === w.id && s.at > t ? s.at : t), 0);
-  const colors = colorsFor((p) => (w.parts.includes(p) ? partStatus(logs, p, now).color : '#EEF1F3'));
+  const colors = colorsFor((p) => (w.parts.includes(p) || w.joints.includes(p) ? partStatus(logs, p, now).color : '#EEF1F3'));
   return (<>
     <Header title={w.name} sub={`${w.kind}. ${last ? 'Last done ' + dayText(last) : 'Not done yet'}.`} onBack={fit.back} />
     <main>
       <Card>
         <div className="row" style={{ gap: 14 }}><div className="row" style={{ gap: 6 }}><Figure width={62} colors={colors} /><Figure view="back" width={62} colors={colors} /></div>
-          <div className="col grow" style={{ gap: 7 }}><h2>Works</h2>{w.parts.map((p) => <div className="row note ink" key={p}><Dot color={partStatus(logs, p, now).color} size={10} />{PART[p].name}</div>)}</div></div>
+          <div className="col grow" style={{ gap: 7 }}><h2>Works</h2>{[...w.parts, ...w.joints].map((p) => <div className="row note ink" key={p}><Dot color={partStatus(logs, p, now).color} size={10} />{PART[p].name}</div>)}</div></div>
         <div className="inset row"><Dot color={state.color} /><span className="note ink">{state.text}</span></div>
       </Card>
       <Card className="list"><h2>Exercises</h2>{w.ex.map((e, i) => <div className="item" key={i}><span className="note" style={{ width: 18 }}>{i + 1}</span><div className="grow"><p className="bold">{EX[e.x].name}</p><p className="small">{EX[e.x].parts.map((p) => PART[p].name).join(', ')}</p></div><span className="bold note ink">{planText(e)}</span></div>)}</Card>

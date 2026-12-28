@@ -14,7 +14,7 @@ export function Statistics({ fit }) {
       </Card>
       <Tabs items={[['gains', 'Gains'], ['taxes', 'Taxes'], ['insights', 'Insights'], ['notes', 'Notes']]} value={tab} onPick={show} />
       {tab === 'gains' && <Gains logs={logs} now={now} week={week} />}
-      {tab === 'taxes' && <Card><h2>Tax by body part</h2>{[...week.rows].sort((a, b) => b.tax - a.tax).map((r) => <div key={r.part.id}><div className="row"><span className="grow bold note ink">{r.part.name}</span><span className="small">{clearText(r)}</span><b style={{ minWidth: 34, textAlign: 'right' }}>{r.tax}</b></div><div className="row" style={{ marginTop: 5 }}><Bar value={r.tax / week.top * 100} height={8} color={r.tax ? (now - r.last < 24 * 3600e3 ? COLOR.red : COLOR.amber) : '#EDF1F4'} /></div></div>)}</Card>}
+      {tab === 'taxes' && [['Tax by body part', week.rows, week.top], ['Tax by joint', week.joints, week.jointTop]].map(([title, rows, top]) => <Card key={title}><h2>{title}</h2>{[...rows].sort((a, b) => b.tax - a.tax).map((r) => <div key={r.part.id}><div className="row"><span className="grow bold note ink">{r.part.name}</span><span className="small">{clearText(r)}</span><b style={{ minWidth: 34, textAlign: 'right' }}>{r.tax}</b></div><div className="row" style={{ marginTop: 5 }}><Bar value={r.tax / top * 100} height={8} color={r.tax ? (now - r.last < 24 * 3600e3 ? COLOR.red : COLOR.amber) : '#EDF1F4'} /></div></div>)}</Card>)}
       {tab === 'insights' && <Insights fit={fit} show={show} />}
       {tab === 'notes' && <Notes fit={fit} />}
     </main>
@@ -24,7 +24,7 @@ export function Statistics({ fit }) {
 function Gains({ logs, now, week }) {
   const days = lastFourWeeks(logs, now);
   return (<>
-    <Card><h2>Gain by body part</h2>{[...week.rows].sort((a, b) => b.gain - a.gain).map((r) => <div className="row" key={r.part.id}><span className="small" style={{ width: 96, color: '#3B434C' }}>{r.part.name}</span><Bar value={r.gain / week.top * 100} color={r.gain ? COLOR.green : '#EDF1F4'} /><b className="small ink" style={{ minWidth: 34, textAlign: 'right' }}>{r.gain}</b></div>)}</Card>
+    {[['Gain by body part', week.rows, week.top], ['Load on joints', week.joints, week.jointTop]].map(([title, rows, top]) => <Card key={title}><h2>{title}</h2>{[...rows].sort((a, b) => b.gain - a.gain).map((r) => <div className="row" key={r.part.id}><span className="small" style={{ width: 96, color: '#3B434C' }}>{r.part.name}</span><Bar value={r.gain / top * 100} color={r.gain ? COLOR.green : '#EDF1F4'} /><b className="small ink" style={{ minWidth: 34, textAlign: 'right' }}>{r.gain}</b></div>)}</Card>)}
     <Card><div className="row"><h2 className="grow">Last 28 days</h2><span className="small">{count(days.filter((d) => d.level).length, 'active day')}</span></div><div className="heat">{days.map((d) => <div key={d.at} className={`l${d.level}`} title={dayText(d.at)}>{d.date}</div>)}</div><p className="small">Darker means more work that day.</p></Card>
   </>);
 }

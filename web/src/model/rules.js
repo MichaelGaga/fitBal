@@ -1,5 +1,5 @@
 // MODEL: every rule in FitBal. Plain functions, no screens in here.
-import { EX, LOWER, PAIR, PART, PARTS, UPPER, WORKOUT, WORKOUTS } from './data.js';
+import { BODY, EX, JOINTS, LOWER, PAIR, PART, PARTS, UPPER, WORKOUT, WORKOUTS } from './data.js';
 
 export const HOUR = 3600e3;
 export const DAY = 24 * HOUR;
@@ -52,7 +52,7 @@ export const gainOf = (set) => {
 };
 // Tax: the part of that gain you have not recovered from yet. Gone after 72 hours.
 const owed = (at, now) => Math.min(1, Math.max(0, 1 - (now - at) / (72 * HOUR)));
-const hits = (set, part, side) => EX[set.ex].parts.includes(part) && (!side || set.side === 'B' || set.side === side);
+const hits = (set, part, side) => (EX[set.ex].parts.includes(part) || EX[set.ex].joints.includes(part)) && (!side || set.side === 'B' || set.side === side);
 
 export function lastWorked(logs, part, side) {
   let last = 0;
@@ -79,7 +79,7 @@ export function totals(logs, part, days, now) {
 // ---------- body map: part name (plus L or R when sided) to colour
 export function bodyColors(logs, now) {
   const c = {};
-  for (const p of PARTS) {
+  for (const p of BODY) {
     if (!p.sided) c[p.id] = statusOf(lastWorked(logs, p.id), now).color;
     else for (const side of ['L', 'R']) c[p.id + side] = statusOf(lastWorked(logs, p.id, side), now).color;
   }
@@ -87,7 +87,7 @@ export function bodyColors(logs, now) {
 }
 export function colorsFor(pick) { // pick(part) gives one colour for both sides
   const c = {};
-  for (const p of PARTS) if (p.sided) c[p.id + 'L'] = c[p.id + 'R'] = pick(p.id); else c[p.id] = pick(p.id);
+  for (const p of BODY) if (p.sided) c[p.id + 'L'] = c[p.id + 'R'] = pick(p.id); else c[p.id] = pick(p.id);
   return c;
 }
 export const partStatus = (logs, part, now) => statusOf(lastWorked(logs, part), now);
@@ -115,6 +115,8 @@ export function workoutState(w, logs, now) {
   const red = by('red'), amber = by('amber');
   if (red.length) return { rank: 2, color: COLOR.red, text: `Wait: ${names(red)} recovering`, short: red.length > 1 ? `${red.length} parts recovering` : `${PART[red[0]].name} recovering` };
   if (amber.length) return { rank: 1, color: COLOR.amber, text: `Go light on ${names(amber)}`, short: amber.length > 1 ? `Go light, ${amber.length} parts` : `Go light on ${names(amber)}` };
+  const joints = w.joints.filter((p) => partStatus(logs, p, now).key === 'red'); // a joint loaded in the last 24 hours asks for care, not for rest
+  if (joints.length) return { rank: 1, color: COLOR.amber, text: `Go easy on ${names(joints)}`, short: joints.length > 2 ? `Go easy, ${joints.length} joints` : `Go easy on ${names(joints)}` };
   return { rank: 0, color: COLOR.green, text: 'All parts ready', short: 'Ready' };
 }
 export const rankedWorkouts = (logs, now, keep = () => true) =>
@@ -167,9 +169,10 @@ export function planFromStats(logs, now) {
 
 // ---------- statistics
 export function weekStats(logs, now) {
-  const rows = PARTS.map((p) => ({ part: p, last: lastWorked(logs, p.id), ...totals(logs, p.id, 7, now) }));
+  const rowsOf = (list) => list.map((p) => ({ part: p, last: lastWorked(logs, p.id), ...totals(logs, p.id, 7, now) })), topOf = (list) => Math.max(1, ...list.map((r) => Math.max(r.gain, r.tax)));
+  const rows = rowsOf(PARTS), joints = rowsOf(JOINTS); // joints are left out of the totals, or the same set would count twice
   const gain = rows.reduce((t, r) => t + r.gain, 0), tax = rows.reduce((t, r) => t + r.tax, 0);
-  return { rows, gain, tax, share: gain ? Math.min(100, Math.round((tax / gain) * 100)) : 0, top: Math.max(1, ...rows.map((r) => Math.max(r.gain, r.tax))) };
+  return { rows, joints, gain, tax, share: gain ? Math.min(100, Math.round((tax / gain) * 100)) : 0, top: topOf(rows), jointTop: topOf(joints) };
 }
 export const clearText = (row) => (!row.last ? 'Nothing logged' : row.tax ? `Clear ${fromText(row.last + 72 * HOUR)}` : 'All clear');
 export function lastFourWeeks(logs, now) {

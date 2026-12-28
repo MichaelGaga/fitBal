@@ -30,7 +30,7 @@ export function Log({ fit }) {
       <Card>
         <label htmlFor="ex" className="small">Exercise</label>
         <select id="ex" className="field" value={s.ex} onChange={(e) => fit.chooseExercise(e.target.value)}>{EX_GROUPS.map((g) => <optgroup key={g.name} label={g.name}>{g.ids.map((id) => <option key={id} value={id}>{EX[id].name}</option>)}</optgroup>)}</select>
-        <div className="row small" style={{ flexWrap: 'wrap', gap: '4px 12px' }}>{ex.parts.map((p) => <span className="row" style={{ gap: 6 }} key={p}><Dot color={partStatus(fit.logs, p, fit.now).color} size={10} />{PART[p].name}</span>)}</div>
+        <div className="row small" style={{ flexWrap: 'wrap', gap: '4px 12px' }}>{[...ex.parts, ...ex.joints].map((p) => <span className="row" style={{ gap: 6 }} key={p}><Dot color={partStatus(fit.logs, p, fit.now).color} size={10} />{PART[p].name}</span>)}</div>
         {ex.sided && <div className="tabs">{[['L', 'Left'], ['B', 'Both'], ['R', 'Right']].map(([id, name]) => <Pill key={id} on={s.side === id} onClick={() => fit.adjust({ side: id })}>{name}</Pill>)}</div>}
       </Card>
       <Card>
@@ -57,7 +57,7 @@ export function Balance({ fit }) {
   const s = fit.session, sets = s ? s.sets : [];
   useEffect(() => { if (!sets.length) fit.go('home'); }, []);
   if (!sets.length) return <main />;
-  const hit = [...new Set(sets.flatMap((x) => EX[x.ex].parts))], colors = colorsFor((p) => (hit.includes(p) ? COLOR.red : '#DDE3E8'));
+  const hit = [...new Set([...sets.flatMap((x) => EX[x.ex].parts), ...sets.flatMap((x) => EX[x.ex].joints)])], colors = colorsFor((p) => (hit.includes(p) ? COLOR.red : '#DDE3E8'));
   return (<>
     <Header title="Now balance it" sub={`${count(sets.length, 'set')} saved`} onBack={fit.back} />
     <main>

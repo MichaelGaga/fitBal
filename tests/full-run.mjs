@@ -12,14 +12,14 @@ const step = async (name, f) => { try { await f(); } catch (e) { ok(`${name}: ${
 let a = open(), b, cut = false;
 await step('join', async () => {
   await a.see('Your name'); await a.tap('Start').catch(() => {}); ok('asks for a name', a.has('Type your name first'));
-  await a.type('#name', '  Alex  '); await a.tap('Start'); await a.see('Body today'); ok('joined', a.has('Alex') && a.has('Not worked11') && a.has('Nothing logged yet'));
+  await a.type('#name', '  Alex  '); await a.tap('Start'); await a.see('Body today'); ok('joined', a.has('Alex') && a.has('Not worked15') && a.has('Nothing logged yet'));
 });
 await step('log a set', async () => {
   await a.tap('Log a set'); await a.tap('More amount'); await a.type('input[aria-label="Weight, kg, optional"]', '12,5'); await a.tap('Effort 9'); await a.tap('Save this set');
   await a.see('11 reps at 12.5 kg'); await until('on the PC', () => onPC('Alex').logs.length === 1);
   const s = onPC('Alex').logs[0]; ok('set reached the PC exactly', s.ex === 'pushup' && s.n === 11 && s.kg === 12.5 && s.eff === 9 && s.side === 'B' && Date.now() - s.at < 5000);
   await a.tap('Finish and see what to balance'); ok('balance ideas', a.has('Reverse fly') && a.has('Rows') && a.has('1 set saved')); await a.tap('Done for today');
-  ok('body map changed', a.has('Recover3') && a.has('Not worked8') && a.has('Last: Push ups, just now, 1 set')); ok('chest is red', a.html().includes('fill="#FF4757"'));
+  ok('body map changed', a.has('Recover5') && a.has('Not worked10') && a.has('Last: Push ups, just now, 1 set')); ok('chest is red', a.html().includes('fill="#FF4757"'));
 });
 await step('whole workout', async () => {
   await a.tab('Workouts'); await a.tap('Fight'); ok('filter', a.button('Start Fight moves: kicks') && !a.button('Start Get Strong')); await a.tap('All'); await a.tap('Start Physio');
@@ -31,7 +31,7 @@ await step('whole workout', async () => {
 });
 await step('second phone', async () => {
   b = open({ offline: () => cut }); await b.see('Tap your name'); ok('sees Alex in the list', b.button('Alex')); await b.type('#name', 'alex'); await b.tap('Start'); await b.see('That name is taken'); await b.type('#name', 'Tari <b>'); await b.tap('Start'); await b.see('Body today');
-  ok('own empty body map', b.has('Not worked11') && b.has('Tari <b>')); const raw = await (await fetch(pc.url + 'api/me?id=' + onPC('Tari <b>').id)).text(); ok("cannot see Alex's workouts", !raw.includes('pushup') && raw.includes('Alex'));
+  ok('own empty body map', b.has('Not worked15') && b.has('Tari <b>')); const raw = await (await fetch(pc.url + 'api/me?id=' + onPC('Tari <b>').id)).text(); ok("cannot see Alex's workouts", !raw.includes('pushup') && raw.includes('Alex'));
 });
 await step('programs shared between phones', async () => {
   await a.tab('Programs'); await a.tap('Create a program'); ok('needs one workout', a.button('Pick at least one workout').disabled); await a.type('#pname', 'Alex special'); await a.tap('Get Strong'); await a.tap('Rest'); await a.tap('Road work'); await a.tap('Save program');
@@ -44,11 +44,16 @@ await step('statistics and notes', async () => {
   await a.tab('Statistics'); ok('gain and tax', /Gain: work you put in\d+Tax: recovery still owed[1-9]/.test(a.text())); await a.tap('Taxes'); ok('taxes', a.has('Clear ')); await a.tap('Insights'); ok('insights', a.has('Tax is high this week')); await a.tap('Notes'); await a.type('#note', 'Line one\nDécor & <script>'); await a.tap('Save note'); await until('note', () => onPC('Alex').notes.length === 1); ok('note kept as typed', onPC('Alex').notes[0].text === 'Line one\nDécor & <script>' && !a.d.querySelector('main script'));
   await a.tap('Delete note'); await until('note gone', () => onPC('Alex').notes.length === 0); await b.tab('Statistics'); await b.tap('Insights'); ok('empty insights', b.has('Nothing to compare yet'));
 });
+await step('joints', async () => { // their own list, stats and workouts
+  await a.tab('Body'); ok('muscles and joints are listed', a.has('Muscles') && a.has('Joints') && ['Elbows', 'Wrists', 'Knees', 'Ankles'].every((n) => a.button(n)));
+  await a.tap('Knees'); await a.tap('See stats'); ok('knees have two sides', a.has('Left') && a.has('Right')); await a.tap('Workouts'); await a.see('Workouts that load them'); ok('squat workouts load knees', a.has('Get Strong') && !a.has('Pull ups 100'));
+  await a.tab('Statistics'); await a.see('Load on joints'); await a.tap('Taxes'); await a.see('Tax by joint');
+});
 await step('body map', async () => { await a.tab('Body'); for (const [n, t] of [['Neck', 'Nothing logged yet'], ['Chest', 'Last worked'], ['Lower back', 'Light work from']]) { await a.tap(n); await a.see(t); } await a.tap('See stats'); ok('part stats', a.has('Recovered') && a.has('Sets, 7 days')); await a.tap('Workouts'); ok('part workouts', a.has('Workouts that hit it')); await a.tap('Back'); await wait(60); ok('Back works', a.has('Body map')); });
 await step('history', async () => { await a.tab('Home'); await a.tap('History'); ok('sessions', a.has('3 sessions') && a.has('Bird dog plank: 3 x 30 sec')); await a.tap('Delete Physio'); await a.see('Physio deleted'); await until('gone', () => onPC('Alex').logs.length === 2); await a.tap('Undo'); await until('back', () => onPC('Alex').logs.length === 13); ok('undo brings all sets back', a.has('Bird dog plank: 3 x 30 sec')); });
 await step('phone loses the PC', async () => {
   cut = true; await b.tab('Home'); await b.tap('Log a set'); await b.tap('Save this set'); await b.see('kept on this phone'); await b.tap('Save this set'); ok('still counts', b.has('Done so far2')); ok('PC has none', onPC('Tari <b>').logs.length === 0);
-  const kept = b.storage(); b.close(); await wait(30); b = open({ storage: kept, offline: () => cut }); await b.see('Body today'); ok('opened again while offline, sets kept', b.has('You are in the middle of') && b.has('Recover3'));
+  const kept = b.storage(); b.close(); await wait(30); b = open({ storage: kept, offline: () => cut }); await b.see('Body today'); ok('opened again while offline, sets kept', b.has('You are in the middle of') && b.has('Recover5'));
   cut = false; b.w.dispatchEvent(new b.w.Event('online')); await until('sent', () => onPC('Tari <b>').logs.length === 2); await wait(50); ok('both sent once, warning gone', onPC('Tari <b>').logs.length === 2 && !b.has('Can’t reach your PC'));
 });
 await step('PC restarts', async () => { await pc.stop(); pc = await startFitbal(bin, data, port); await a.tab('Home'); a.d.dispatchEvent(new a.w.Event('visibilitychange')); await wait(200); ok('everything still there', onPC('Alex').logs.length === 13 && a.has('Recover')); });

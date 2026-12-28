@@ -2,7 +2,7 @@
 
 A workout app that balances your body. It runs on your Windows PC, and any phone on the same Wi-Fi opens it by link or QR code.
 
-- **Body map**: green is ready to train, amber is light work only, red is still recovering.
+- **Body map**: green is ready to train, amber is light work only, red is still recovering. Muscles and joints (knees, ankles, elbows, wrists) are both on it.
 - **Workouts**: 14 ready-made ones, logged set by set, with one or two moves to balance each session.
 - **Programs**: pick one, make your own, let your stats decide, or use one that someone else on your Wi-Fi shared.
 - **Statistics**: gain is the work you put in, tax is the recovery you still owe. Tax drops to zero after 72 hours.

@@ -1,11 +1,11 @@
-import { EX, PARTS, WORKOUT } from '../model/data.js';
+import { BODY, EX, WORKOUT } from '../model/data.js';
 import { agoText, bodyColors, COLOR, count, longDay, nextUp, partStatus, sessions, workoutState } from '../model/rules.js';
 import { Figure } from '../ui/Figure.jsx';
 import { Button, Card, Dot, Icon, Mark } from '../ui/parts.jsx';
 
 export function Home({ fit }) {
   const { logs, now, session, active } = fit;
-  const keys = PARTS.map((p) => partStatus(logs, p.id, now).key), many = (k) => keys.filter((x) => x === k).length;
+  const keys = BODY.map((p) => partStatus(logs, p.id, now).key), many = (k) => keys.filter((x) => x === k).length;
   const last = sessions(logs)[0], next = nextUp(active, logs, now), state = next && workoutState(next.w, logs, now);
   const counts = [['Ready', 'green'], ['Light', 'amber'], ['Recover', 'red'], ['Not worked', 'none']];
   return (<>

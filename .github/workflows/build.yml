@@ -30,7 +30,7 @@ jobs:
       - name: Test the program
         run: cd .build/server && go vet ./... && go test ./...
       - name: Test the whole app
-        run: cp tests/*.mjs .build/web/ && cd .build/web && node full-run.mjs ../test/fitbal ../test/pages/main/main.js ../test/pages/host/host.js
+        run: cp tests/*.mjs .build/web/ && cd .build/web && node rules.mjs && node full-run.mjs ../test/fitbal ../test/pages/main/main.js ../test/pages/host/host.js
       - uses: actions/upload-artifact@v4
         with:
           name: fitbal

@@ -5,7 +5,10 @@ export const PARTS = [
   ['neck', 'Neck'], ['shoulder', 'Shoulders', true], ['chest', 'Chest'], ['arm', 'Arms', true], ['forearm', 'Forearms', true],
   ['core', 'Core'], ['back', 'Back'], ['lowback', 'Lower back'], ['glute', 'Hips & glutes', true], ['leg', 'Legs', true], ['calf', 'Calves', true],
 ].map(([id, name, sided]) => ({ id, name, sided: !!sided }));
-export const PART = Object.fromEntries(PARTS.map((p) => [p.id, p]));
+// Joints get their own colours and stats. Shoulders, hips and neck are in the list above.
+export const JOINTS = [['elbow', 'Elbows'], ['wrist', 'Wrists'], ['knee', 'Knees'], ['ankle', 'Ankles']].map(([id, name]) => ({ id, name, sided: true, joint: true }));
+export const BODY = [...PARTS, ...JOINTS];
+export const PART = Object.fromEntries(BODY.map((p) => [p.id, p]));
 export const UPPER = ['neck', 'shoulder', 'chest', 'arm', 'forearm', 'back'];
 export const LOWER = ['glute', 'leg', 'calf'];
 
@@ -61,8 +64,14 @@ const RAW_EX = {
   neck: ['Neck up and down',['neck'], 'neck'],
   lbstretch: ['Lower back stretch',['lowback'], 'hinge','sec']
 };
+// the joints each exercise loads, the main one first
+const LOADS = {
+  'elbow wrist': 'pushup dip bench curl kbpress pullup prone djab jabcross hooks upper', 'elbow': 'row lat', 'wrist': 'birddog plank scap', 'wrist elbow': 'handstand',
+  'knee ankle': 'squat deepsquat lunge run teep rside fside inlow outlow body head spinback spinheel', 'ankle knee': 'skip', 'ankle': 'calfraise', 'knee': 'copen',
+};
+const JOINTS_OF = Object.fromEntries(Object.entries(LOADS).flatMap(([joints, ids]) => ids.split(' ').map((id) => [id, joints.split(' ')])));
 export const EX = Object.fromEntries(Object.entries(RAW_EX).map(([id, [name, parts, move, unit, sided]]) =>
-  [id, { id, name, parts, move, unit: unit || 'reps', sided: !!sided }]));
+  [id, { id, name, parts, joints: JOINTS_OF[id] || [], move, unit: unit || 'reps', sided: !!sided }]));
 
 export const EX_GROUPS = [
   ['Strength', 'squat deepsquat lunge pushup pullup dip curl bench row lat revfly bridge legraise sideraise situp crunch calfraise blade kbpress prone'],
@@ -105,6 +114,7 @@ export const WORKOUTS = RAW_WORKOUTS.map(([id, name, kind, ex]) => ({
   id, name, kind,
   ex: ex.map(([x, sets, n, side]) => ({ x, sets, n, side: side || 'B' })),
   parts: [...new Set(ex.flatMap(([x]) => EX[x].parts))],
+  joints: JOINTS.map((j) => j.id).filter((j) => ex.some(([x]) => EX[x].joints.includes(j))),
 }));
 export const WORKOUT = Object.fromEntries(WORKOUTS.map((w) => [w.id, w]));
 
