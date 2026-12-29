@@ -94,7 +94,7 @@ console.log('ok   moving picture for every exercise');
   const hold = timerFor('plank', 'B', 30, t0); assert.deepEqual([0, 4.9, 5, 5.1, 34.9, 35, 900].map((s) => at(hold, s)), ['Get ready 5', 'Get ready 1', 'Hold 30', 'Hold 30', 'Hold 1', 'Time 30', 'Time 30']);
   const both = timerFor('hamstr', 'B', 30, t0); assert.deepEqual([6, 35.5, 41, 71].map((s) => at(both, s)), ['Left side 29', 'Swap sides 5', 'Right side 29', 'Time 30']); assert.equal(at(timerFor('hamstr', 'R', 30, t0), 6), 'Right side 29');
   assert.equal(at(timerFor('fside', 'B', 180, t0), 5), 'Go 180'); // a round is one stretch of time, whatever the side
-  const did = (c, s) => timed(c, t0 + s * 1000); assert.deepEqual([did(hold, 3), did(hold, 27.4), did(hold, 60), did(both, 20), did(both, 80), did(watchFor('run', t0), 312.4), did(restFor(60, t0), 20), did(null, 1)], [null, 22, 30, null, 30, 312, null, null]);
+  const did = (c, s) => timed(c, t0 + s * 1000); assert.deepEqual([did(hold, 3), did(hold, 27.4), did(hold, 60), did(both, 20), did(both, 80), did(watchFor('run', t0), 312.9), did(restFor(60, t0), 20), did(null, 1)], [null, 22, 30, null, 30, 312, null, null]);
   const p = pause(hold, t0 + 15e3); assert.equal(at(p, 500), 'Hold 20'); assert.equal(at(carryOn(p, t0 + 500e3), 501), 'Hold 19'); // a pause takes no time
   assert.equal(at(stretch(restFor(60, t0), 15, t0 + 10e3), 10), 'Rest 65'); assert.equal(at(stretch(restFor(10, t0), -15, t0 + 5e3), 5), 'Rest is over 0');
   assert.deepEqual(beeps(hold), [[2, 'tick'], [3, 'tick'], [4, 'tick'], [5, 'go'], [32, 'tick'], [33, 'tick'], [34, 'tick'], [35, 'end']]); assert.deepEqual(beeps(both).filter((b) => b[1] !== 'tick'), [[5, 'go'], [35, 'swap'], [40, 'go'], [70, 'end']]); assert.deepEqual(beeps(watchFor('run', t0)), []);

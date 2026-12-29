@@ -30,7 +30,7 @@ export function readClock(c, now) {
 // the seconds to save with the set, or null when the clock has nothing to say
 export function timed(c, now) {
   if (!c || c.kind === 'rest') return null;
-  const t = spent(c, now); if (c.kind === 'watch') return Math.max(1, Math.round(t));
+  const t = spent(c, now); if (c.kind === 'watch') return Math.max(1, Math.floor(t));
   if (readClock(c, now).done) return c.len;
   const work = c.stages.filter((s) => s.work), did = Math.floor(t - READY); return work.length === 1 && did > 0 ? did : null; // stopped halfway through two sides: keep the amount as it is
 }
