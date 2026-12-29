@@ -1,8 +1,10 @@
 // CONTROLLER: takes a tap from a screen, changes the data, and hands the screens what to show.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { EX, STARTER_PROGRAMS, WORKOUT } from '../model/data.js';
+import { timed } from '../model/clock.js';
 import { planOf, startAmount } from '../model/rules.js';
 import { applyChange, call, newId, saved, tidy } from '../model/store.js';
+import { useClock } from './useClock.js';
 
 export function useFitbal() {
   const [meId, setMeId] = useState(saved.me);
@@ -15,6 +17,8 @@ export function useFitbal() {
   const [screen, setScreen] = useState({ name: 'home' });
   const [session, setSessionState] = useState(() => (meId ? saved.session(meId) : null));
   const waitingRef = useRef(waiting), meRef = useRef(meId), busy = useRef(false), failed = useRef(false);
+
+  const { loadClock, clearClock, startTimer, startWatch, startRest, ...clocks } = useClock(meRef), { clock } = clocks;
 
   const keepWaiting = (list) => { waitingRef.current = list; saved.setWaiting(meRef.current, list); setWaiting(list); };
   const setSession = useCallback((v) => { saved.setSession(meRef.current, v); setSessionState(v); }, []);
@@ -35,8 +39,8 @@ export function useFitbal() {
     } catch (e) {
       failed.current = true;
       if (e.status === 404 && meRef.current === id && id) { // this person was removed on the PC
-        saved.setMe(null); saved.setCopy(id, null); saved.setWaiting(id, null); saved.setSession(id, null);
-        meRef.current = null; setMeId(null); setServer(null); keepWaitingClear(); setSessionState(null);
+        saved.setMe(null); saved.setCopy(id, null); saved.setWaiting(id, null); saved.setSession(id, null); saved.setClock(id, null);
+        meRef.current = null; loadClock(); setMeId(null); setServer(null); keepWaitingClear(); setSessionState(null);
       } else { setOnline(false); setOff(e.status === 503); }
     } finally {
       busy.current = false;
@@ -74,22 +78,26 @@ export function useFitbal() {
   const enter = (person) => {
     saved.setMe(person.id); meRef.current = person.id; busy.current = false;
     waitingRef.current = saved.waiting(person.id); setWaiting(waitingRef.current);
-    setServer(saved.copy(person.id)); setSessionState(saved.session(person.id)); setMeId(person.id); go('home');
+    setServer(saved.copy(person.id)); setSessionState(saved.session(person.id)); loadClock(); setMeId(person.id); go('home');
   };
   const join = async (name) => enter(await call('/api/people', { name }));
-  const leave = () => { saved.setMe(null); meRef.current = null; busy.current = false; setMeId(null); setServer(null); keepWaitingClear(); setSessionState(null); };
+  const leave = () => { saved.setMe(null); meRef.current = null; loadClock(); busy.current = false; setMeId(null); setServer(null); keepWaitingClear(); setSessionState(null); };
 
   // ---------- logging
   const pose = (e) => ({ ex: e.x, n: e.n, side: EX[e.x].sided ? e.side : 'B' });
-  const startPlan = (list, more) => { setSession({ sid: newId(), wk: '', at: 0, done: 0, kg: 0, eff: 6, sets: [], ...pose(list[0]), ...more }); go('log'); };
+  const startPlan = (list, more) => { clearClock(); setSession({ sid: newId(), wk: '', at: 0, done: 0, kg: 0, eff: 6, sets: [], ...pose(list[0]), ...more }); go('log'); };
   const startWorkout = (id) => startPlan(WORKOUT[id].ex, { wk: id });
   const startPhysio = (list) => startPlan(list, { plan: list, eff: 3 });
-  const startSet = (ex, side) => { setSession({ sid: newId(), wk: '', at: 0, done: 0, kg: 0, eff: 6, sets: [], ex, n: startAmount(ex), side: side || 'B' }); go('log'); };
+  const startSet = (ex, side) => { clearClock(); setSession({ sid: newId(), wk: '', at: 0, done: 0, kg: 0, eff: 6, sets: [], ex, n: startAmount(ex), side: side || 'B' }); go('log'); };
   const adjust = (more) => setSession({ ...session, ...more });
-  const chooseExercise = (ex) => adjust({ ex, n: startAmount(ex), side: 'B', kg: 0 });
-  const jump = (step) => { const list = planOf(session), at = Math.max(0, Math.min(list.length - 1, session.at + step)); adjust({ at, done: 0, kg: 0, ...pose(list[at]) }); };
+  const dropTiming = () => { if (clock && clock.kind !== 'rest') clearClock(); }; // what it timed is not what you are logging any more
+  const setAmount = (n) => { if (EX[session.ex].unit === 'sec') dropTiming(); adjust({ n }); };
+  const setSide = (side) => { dropTiming(); adjust({ side }); };
+  const chooseExercise = (ex) => { dropTiming(); adjust({ ex, n: startAmount(ex), side: 'B', kg: 0 }); };
+  const jump = (step) => { dropTiming(); const list = planOf(session), at = Math.max(0, Math.min(list.length - 1, session.at + step)); adjust({ at, done: 0, kg: 0, ...pose(list[at]) }); };
   const saveSet = () => {
-    const s = session, set = { id: newId(), sid: s.sid, wk: s.wk, ex: s.ex, n: s.n, side: s.side, eff: s.eff, kg: s.kg, at: Date.now() };
+    const s = session, at = Date.now(), secs = clock && clock.ex === s.ex ? timed(clock, at) : null, hold = EX[s.ex].unit === 'sec';
+    const set = { id: newId(), sid: s.sid, wk: s.wk, ex: s.ex, n: (hold && secs) || s.n, side: s.side, eff: s.eff, kg: s.kg, at, ...(secs && !hold ? { secs } : {}) };
     change({ t: 'set.add', set });
     let next = { ...s, sets: [...s.sets, set] };
     const list = planOf(s);
@@ -97,15 +105,15 @@ export function useFitbal() {
       const plan = list[s.at];
       if (plan.x === s.ex) next.done = s.done + 1; // an extra exercise does not count towards the plan
       if (next.done >= plan.sets) {
-        if (s.at === list.length - 1) { setSession(next); go('balance'); return; }
+        if (s.at === list.length - 1) { setSession(next); clearClock(); go('balance'); return; }
         next = { ...next, at: s.at + 1, done: 0, kg: 0, ...pose(list[s.at + 1]) };
       } else if (plan.x !== s.ex) next = { ...next, ...pose(plan) };
     }
-    setSession(next);
+    setSession(next); if (EX[s.ex].physio) clearClock(); else startRest(); // physio moves need no rest
   };
   const removeSet = (set) => { change({ t: 'set.del', id: set.id }); setSession({ ...session, sets: session.sets.filter((x) => x.id !== set.id) }); };
-  const finish = () => go('balance');
-  const endSession = () => { setSession(null); go('home'); };
+  const finish = () => { clearClock(); go('balance'); };
+  const endSession = () => { clearClock(); setSession(null); go('home'); };
 
   // ---------- everything else you can change
   const deleteSession = (s) => change({ t: 'session.del', id: s.sid });
@@ -119,7 +127,8 @@ export function useFitbal() {
   return {
     ready: !!me, meId, me, people, online, off, waitingCount: waiting.length, now, screen, go, swap, back, join, enter, leave, sync,
     logs: me ? me.logs : [], notes: me ? me.notes : [], programs, active: programs.find((p) => p.id === (me && me.active)) || programs[0], shared: server ? server.shared : [],
-    session, startWorkout, startPhysio, startSet, adjust, chooseExercise, jump, saveSet, removeSet, finish, endSession,
+    ...clocks, clearClock, startTimer: () => startTimer(session.ex, session.side, EX[session.ex].unit === 'sec' ? session.n : clocks.clockSet.len), startWatch: () => startWatch(session.ex),
+    session, startWorkout, startPhysio, startSet, adjust, setAmount, setSide, chooseExercise, jump, saveSet, removeSet, finish, endSession,
     deleteSession, restoreSession, addNote, deleteNote, saveProgram, deleteProgram, useProgram,
   };
 }

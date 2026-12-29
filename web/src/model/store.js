@@ -9,6 +9,7 @@ export const saved = {
   me: () => read('fitbal.me', null), setMe: (v) => write('fitbal.me', v),
   waiting: (me) => read('fitbal.waiting.' + me, []), setWaiting: (me, v) => write('fitbal.waiting.' + me, v && v.length ? v : null),
   copy: (me) => read('fitbal.copy.' + me, null), setCopy: (me, v) => write('fitbal.copy.' + me, v),
+  clock: (me) => read('fitbal.clock.' + me, null), setClock: (me, v) => write('fitbal.clock.' + me, v), clockSet: () => read('fitbal.clockset', {}), setClockSet: (v) => write('fitbal.clockset', v),
   session: (me) => read('fitbal.session.' + me, null), setSession: (me, v) => write('fitbal.session.' + me, v),
 };
 

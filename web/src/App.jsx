@@ -1,5 +1,6 @@
 import { useFitbal } from './hooks/useFitbal.js';
 import { Icon } from './ui/parts.jsx';
+import { Clock } from './ui/Clock.jsx';
 import { Home } from './screens/Home.jsx';
 import { Body, BodyPart } from './screens/Body.jsx';
 import { Workouts, Workout } from './screens/Workouts.jsx';
@@ -22,9 +23,9 @@ export function App() {
     <div className="app">
       {!fit.online && <div className="strip" role="status">{fit.off ? 'Phone sharing is switched off on the PC.' : 'Can’t reach your PC.'} {fit.waitingCount ? 'Your changes are kept on this phone and sent when it is back.' : 'You can keep logging.'}</div>}
       <Screen key={fit.screen.name + (fit.screen.id || '')} fit={fit} />
-      <nav className="nav" aria-label="Pages">
+      <div className="foot"><Clock fit={fit} /><nav className="nav" aria-label="Pages">
         {TABS.map(([id, name]) => <button key={id} type="button" className={tab === id ? 'on' : ''} aria-current={tab === id ? 'page' : undefined} onClick={() => fit.go(id)}><Icon name={id} size={22} /><span>{name}</span></button>)}
-      </nav>
+      </nav></div>
     </div>
   );
 }

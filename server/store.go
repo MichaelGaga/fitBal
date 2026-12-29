@@ -26,6 +26,7 @@ type Set struct {
 	Eff  int     `json:"eff"`
 	Kg   float64 `json:"kg"`
 	At   int64   `json:"at"`
+	Secs int     `json:"secs,omitempty"` // how long it took, when the clock was on
 }
 type Note struct {
 	ID   string `json:"id"`
@@ -327,6 +328,9 @@ func (s *Store) Apply(id string, changes []Change) ([]byte, error) {
 			}
 			if x.Side != "L" && x.Side != "R" {
 				x.Side = "B"
+			}
+			if x.Secs < 0 || x.Secs > 86400 {
+				x.Secs = 0
 			}
 			if x.At > now { // a phone with a fast clock
 				x.At = now

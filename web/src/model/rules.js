@@ -1,4 +1,5 @@
 // MODEL: every rule in FitBal. Plain functions, no screens in here.
+import { clockText } from './clock.js';
 import { BODY, EX, HOW, JOINTS, LOWER, PAIR, PART, PARTS, PHYSIO, UPPER, WORKOUT, WORKOUTS } from './data.js';
 
 export const HOUR = 3600e3;
@@ -35,6 +36,8 @@ export const amountText = (ex, n) => {
   const unit = EX[ex].unit;
   return unit === 'm' ? `${n / 1000} km` : unit === 'sec' ? `${n} sec` : unit === 'skips' ? `${n} skips` : n === 1 ? '1 rep' : `${n} reps`;
 };
+// a saved set in words: "10 reps at 20 kg", "5 km in 24:10"
+export const setText = (s) => amountText(s.ex, s.n) + (s.kg ? ` at ${s.kg} kg` : '') + (s.secs ? ` in ${clockText(s.secs)}` : '');
 export const sideText = (side) => (side === 'L' ? ' left' : side === 'R' ? ' right' : '');
 export const count = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
 const names = (parts) => parts.map((p) => PART[p].name.toLowerCase()).join(', ');
@@ -125,6 +128,7 @@ export const rankedWorkouts = (logs, now, keep = () => true) =>
 // the exercises a session runs through, if it has a list, and what to call it
 export const planOf = (s) => s.plan || (WORKOUT[s.wk] ? WORKOUT[s.wk].ex : null);
 export const sessionName = (s) => (s.plan ? 'Counterbalance' : WORKOUT[s.wk] ? WORKOUT[s.wk].name : null);
+export const nextUpText = (s) => { const list = s && planOf(s); return list ? `Next: ${EX[s.ex].name}${list[s.at].sets > 1 ? `, set ${s.done + 1} of ${list[s.at].sets}` : ''}` : 'Then your next set'; };
 export const stepsOf = (ex) => HOW[ex].match(/[^.]+\./g).map((s) => s.trim());
 export const planText = (e) => `${e.sets > 1 ? e.sets + ' x ' : ''}${amountText(e.x, e.n)}${EX[e.x].sided && e.side === 'B' ? ' each side' : sideText(e.side)}`;
 
@@ -255,7 +259,7 @@ export function sessions(logs) {
       const label = `${EX[s.ex].name}${sideText(s.side)}`;
       let line = lines.find((l) => l.label === label);
       if (!line) lines.push(line = { label, items: [] });
-      line.items.push(amountText(s.ex, s.n) + (s.kg ? ` at ${s.kg} kg` : ''));
+      line.items.push(setText(s));
     }
     return {
       sid, sets, at: sets[sets.length - 1].at,
